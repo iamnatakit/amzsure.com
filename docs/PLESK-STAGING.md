@@ -12,7 +12,7 @@ This targets a restricted **demo staging** site, not live AMZSURE transactions. 
 
 ## Deploy
 1. Download amzsure-staging-rc1 artifact from passing CI; verify with **sha256sum -c amzsure-v0.5.0-rc.1.tar.gz.sha256**. Extract in new release directory, not existing live document root. Do not copy developer database or var.
-2. Configure .env.production.example values (replace placeholders; generate APP_SECRET using openssl rand -hex 32). Set exact staging host and URL-encoded password in DATABASE_URL. Keep APP_MODE=demo and APP_DEPLOYMENT=staging.
+2. Configure .env.production.example values (replace placeholders; generate APP_SECRET using openssl rand -hex 32). Set exact staging host and URL-encoded password in DATABASE_URL. Keep APP_MODE=demo and APP_DEPLOYMENT=staging. Use a 0600 .env.local outside public/ if PHP-FPM does not propagate the shell environment; verify web and CLI are both in prod mode, not only CLI preflight.
 3. Enable staging access restriction, stop existing queue/writers. For upgrades take verified backup. Run **php bin/console app:release:preflight --target=staging --config-only**; confirm correct target.
 4. Run **MIGRATION_BACKUP_CONFIRMED=YES bash deploy/prepare-staging.sh** (export app environment to shell; if Composer unavailable use bundled vendor and equivalent migration/schema/cache/preflight commands). Do not set maintenance during this script's preflight; block access externally during update.
 5. For demo only, run php bin/console app:seed-demo-catalog and provision a unique local admin with php bin/console app:create-user admin@example.test "Staging Admin" ROLE_ADMIN interactively. Do not use a default password. Configure root to public/ and inspect permissions.

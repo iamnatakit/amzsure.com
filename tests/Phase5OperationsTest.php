@@ -18,6 +18,7 @@ final class Phase5OperationsTest extends WebTestCase
         foreach(['LIVE_MODE_UNSUPPORTED','LIVE_DEPLOYMENT_UNSUPPORTED','EXPLICIT_STAGING_REQUIRED','DEBUG_MUST_BE_OFF','STRONG_SECRET_REQUIRED','MYSQL_NONROOT_REQUIRED','INVALID_HOST_ALLOWLIST','INVALID_TRUSTED_PROXY'] as $error)self::assertContains($error,$errors);
         $valid=new DeploymentSettings('prod',false,'demo','staging',bin2hex(random_bytes(32)),'mysql://staging:synthetic@localhost:3306/demo','staging.example.test','127.0.0.1',false);
         self::assertSame([],$valid->errors());self::assertTrue($valid->stagingReady());self::assertTrue($valid->hostAllowed('STAGING.EXAMPLE.TEST'));self::assertFalse($valid->hostAllowed('evil.example.test'));
+        $wrongRuntime=new DeploymentSettings('dev',false,'demo','staging',bin2hex(random_bytes(32)),'mysql://staging:synthetic@localhost/demo','staging.example.test','',false);self::assertContains('STAGING_REQUIRES_PROD_RUNTIME',$wrongRuntime->errors());
     }
     public function testHealthReadinessAndLiveBlock(): void
     {

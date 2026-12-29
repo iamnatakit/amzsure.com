@@ -25,7 +25,7 @@ final class DeploymentSettings
         $errors=[];
         if($this->mode!=='demo')$errors[]='LIVE_MODE_UNSUPPORTED';
         if(!in_array($this->deployment,['local','staging'],true))$errors[]='LIVE_DEPLOYMENT_UNSUPPORTED';
-        if($this->environment!=='prod')return $errors;
+        if($this->environment!=='prod'){if($this->deployment==='staging')$errors[]='STAGING_REQUIRES_PROD_RUNTIME';return $errors;}
         if($this->deployment!=='staging')$errors[]='EXPLICIT_STAGING_REQUIRED';
         if($this->debug)$errors[]='DEBUG_MUST_BE_OFF';
         if(strlen($this->secret)<32||preg_match('/(change.?me|example|placeholder|test.only|generated.secret|replace)/i',$this->secret)||count(array_unique(str_split($this->secret)))<12)$errors[]='STRONG_SECRET_REQUIRED';
