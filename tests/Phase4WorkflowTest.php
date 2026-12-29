@@ -31,11 +31,16 @@ final class Phase4WorkflowTest extends WebTestCase
         $lessons=$this->em()->getRepository(LearningLesson::class)->findBy(['course'=>$cid],['position'=>'ASC']);self::assertCount(2,$lessons);$lids=array_map(fn($l)=>$l->id,$lessons);
         foreach($lids as $i=>$lid){$form=$crawler->filter('form[action="/portal/learning/lessons/'.$lid.'/complete"]')->form();$client->submit($form);$crawler=$client->followRedirect();if($i===0){$client->submit($form);$crawler=$client->followRedirect();}}
         $e=$this->em()->getRepository(LearningEnrollment::class)->findOneBy(['owner'=>$uid,'course'=>$cid]);self::assertSame('COMPLETED',$e->status);self::assertSame(2,$e->completedCount);self::assertSame(2,$this->em()->getRepository(LessonCompletion::class)->count(['enrollment'=>$e]));
+        $this->login($client,$oid);$otherCrawler=$client->request('GET','/portal/learning');
+        $otherToken=$otherCrawler->filter('form[action="/portal/learning/seminars/'.$eid.'/register"] input[name="_token"]')->attr('value');
+        $this->login($client,$uid);
         $crawler=$client->request('GET','/portal/learning');$form=$crawler->filter('form[action="/portal/learning/seminars/'.$eid.'/register"]')->form();
         $client->submit($form);$client->followRedirect();$client->submit($form);$client->followRedirect();
         self::assertSame(1,$this->em()->find(SeminarEvent::class,$eid)->registeredCount);
         $reg=$this->em()->getRepository(SeminarRegistration::class)->findOneBy(['owner'=>$uid,'event'=>$eid]);self::assertNotNull($reg);$rid=$reg->id;
-        $this->login($client,$oid);$client->request('GET','/portal/learning/courses/'.$cid);self::assertStringNotContainsString('Synthetic lesson content 1',$client->getResponse()->getContent());
+        $this->login($client,$oid);$client->request('POST','/portal/learning/seminars/'.$eid.'/register',['_token'=>$otherToken]);self::assertResponseRedirects('/portal/learning');$client->followRedirect();
+        self::assertSame(1,$this->em()->find(SeminarEvent::class,$eid)->registeredCount);self::assertSame(0,$this->em()->getRepository(SeminarRegistration::class)->count(['owner'=>$oid,'event'=>$eid]));
+        $client->request('GET','/portal/learning/courses/'.$cid);self::assertStringNotContainsString('Synthetic lesson content 1',$client->getResponse()->getContent());
         $client->request('GET','/admin/learning');self::assertResponseStatusCodeSame(403);
         $this->login($client,$aid);$crawler=$client->request('GET','/admin/learning');
         $client->submit($crawler->filter('form[action="/admin/learning/seminars/registrations/'.$rid.'/checkin"]')->form());$client->followRedirect();
@@ -76,10 +81,11 @@ final class Phase4WorkflowTest extends WebTestCase
         $client->submit($crawler->selectButton('บันทึกข้อความเข้า')->form(['customer_id'=>(string)$cid,'channel'=>'EMAIL','body'=>'Second synthetic inbound']));$client->followRedirect();
         self::assertSame(1,$this->em()->getRepository(ChannelMessage::class)->count(['customer'=>$cid,'status'=>'QUEUED']));
         $crawler=$client->request('GET','/portal/privacy');
-        $client->submit($crawler->selectButton('บันทึกสิทธิจำลอง')->form(['customer_id'=>(string)$cid,'channel'=>'ALL','consent'=>'WITHDRAWN','dnc'=>'1']));$crawler=$client->followRedirect();
+        $client->submit($crawler->selectButton('สร้างคำขอจำลอง')->form(['customer_id'=>(string)$cid,'kind'=>'WITHDRAW']));$crawler=$client->followRedirect();
+        self::assertTrue($this->em()->getRepository(ContactPreference::class)->findOneBy(['customer'=>$cid,'channel'=>'ALL'])->dnc);
         self::assertSame(1,$this->em()->getRepository(ChannelMessage::class)->count(['customer'=>$cid,'status'=>'SUPPRESSED']));
         $client->submit($crawler->selectButton('สร้างคำขอจำลอง')->form(['customer_id'=>(string)$cid,'kind'=>'ERASE']));$client->followRedirect();
-        $request=$this->em()->getRepository(PrivacyRequest::class)->findOneBy(['customer'=>$cid]);self::assertNotNull($request);$rid=$request->id;
+        $request=$this->em()->getRepository(PrivacyRequest::class)->findOneBy(['customer'=>$cid,'kind'=>'ERASE']);self::assertNotNull($request);$rid=$request->id;
         $this->login($client,$aid);$crawler=$client->request('GET','/portal/privacy');
         $f='form[action="/admin/privacy/requests/'.$rid.'/state"]';
         $client->submit($crawler->filter($f)->form(['status'=>'REVIEW']));$crawler=$client->followRedirect();$client->submit($crawler->filter($f)->form(['status'=>'DEMO_CLOSED']));$client->followRedirect();
@@ -89,6 +95,24 @@ final class Phase4WorkflowTest extends WebTestCase
         $this->login($client,$oid);$crawler=$client->request('GET','/portal/privacy');self::assertStringNotContainsString('Synthetic Marketing '.$tag,$client->getResponse()->getContent());
         $token=$crawler->filter('form[action="/portal/privacy/preferences"] input[name="_token"]')->attr('value');
         $client->request('POST','/portal/privacy/preferences',['_token'=>$token,'customer_id'=>$cid,'channel'=>'EMAIL','consent'=>'GRANTED','dnc'=>'0']);self::assertResponseStatusCodeSame(404);
+    }
+    public function testDispatcherRechecksPausedConsentAndFutureSchedule(): void
+    {
+        $client=self::createClient();$admin=$this->account('Queue Admin','ROLE_ADMIN');$agent=$this->account('Queue Agent','ROLE_AGENT');
+        $c=new Customer($agent,'Synthetic Queue Customer','motor');$em=$this->em();$em->persist($c);
+        $pref=new ContactPreference($c,'EMAIL');$pref->consent='GRANTED';$pref->dnc=false;$em->persist($pref);
+        $email=new MarketingTemplate($agent,'EMAIL','Synthetic Mail','Subject','Body');$sms=new MarketingTemplate($agent,'SMS','Synthetic SMS','','Body');$em->persist($email);$em->persist($sms);
+        $active=new MarketingCampaign($email,'Active','MANUAL',0);$active->status='ACTIVE';$paused=new MarketingCampaign($email,'Paused','MANUAL',0);$paused->status='PAUSED';$denied=new MarketingCampaign($sms,'SMS campaign','MANUAL',0);$denied->status='ACTIVE';
+        foreach([$active,$paused,$denied] as $camp)$em->persist($camp);
+        $tag=bin2hex(random_bytes(8));$past=new \DateTimeImmutable('-2 minutes');$future=new \DateTimeImmutable('+1 day');$ids=[];
+        foreach([[$active,'EMAIL',$future],[$paused,'EMAIL',$past],[$denied,'SMS',$past],[$active,'EMAIL',$past]] as $i=>[$camp,$channel,$due]){
+            $m=new ChannelMessage($c,$channel,'OUTBOUND','TEST-'.$tag.'-'.$i,'Synthetic','Synthetic',$camp,$due);$em->persist($m);$ids[]=$m;
+        }
+        $em->flush();$uid=$admin->getId();$ids=array_map(fn($m)=>$m->id,$ids);
+        $this->login($client,$uid);$crawler=$client->request('GET','/portal/marketing');self::assertResponseIsSuccessful();
+        $client->submit($crawler->selectButton('ประมวลผลคิวจำลอง')->form());$client->followRedirect();
+        $states=array_map(fn($id)=>$this->em()->find(ChannelMessage::class,$id)->status,$ids);
+        self::assertSame(['QUEUED','SUPPRESSED','SUPPRESSED','DEMO_SENT'],$states);
     }
     public function testAiRoutingLeadQualificationAndOwnerScope(): void
     {
