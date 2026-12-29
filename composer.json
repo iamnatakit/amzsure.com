@@ -2,7 +2,7 @@
   "name": "amzsure/insure-partner",
   "description": "AMZSURE insurance & AI sales platform",
   "type": "project",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "require": {
     "php": ">=8.2",
     "ext-ctype": "*",

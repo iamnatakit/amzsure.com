@@ -2,6 +2,7 @@
 declare(strict_types=1);
 namespace App\Command;
 use App\Entity\Account;
+use App\Service\AuditLogger;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
@@ -12,7 +13,7 @@ use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 #[AsCommand(name:'app:create-user', description:'Create a local user with a hashed password')]
 final class CreateUserCommand extends Command
 {
-    public function __construct(private EntityManagerInterface $em, private UserPasswordHasherInterface $hasher) { parent::__construct(); }
+    public function __construct(private EntityManagerInterface $em, private UserPasswordHasherInterface $hasher, private AuditLogger $audit) { parent::__construct(); }
     protected function configure(): void
     {
         $this->addArgument('email',InputArgument::REQUIRED)->addArgument('name',InputArgument::REQUIRED)->addArgument('role',InputArgument::OPTIONAL,'ROLE_VIEWER, ROLE_AGENT, ROLE_MANAGER or ROLE_ADMIN','ROLE_AGENT');
@@ -26,7 +27,10 @@ final class CreateUserCommand extends Command
         $password = $io->askHidden('Password (minimum 12 characters)');
         if (!is_string($password) || strlen($password)<12) { $io->error('Password must be at least 12 characters.'); return Command::FAILURE; }
         $user = new Account($email,$name,[$role]); $user->setPassword($this->hasher->hashPassword($user,$password));
-        $this->em->persist($user); $this->em->flush();
+        $this->em->wrapInTransaction(function(EntityManagerInterface $em) use($user,$role) {
+            $em->persist($user); $em->flush();
+            $this->audit->record(null,'account.created_cli','account',$user->getId(),['role'=>$role,'active'=>true]);
+        });
         $io->success('User created.'); return Command::SUCCESS;
     }
 }

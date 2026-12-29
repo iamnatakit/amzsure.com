@@ -5,9 +5,9 @@ This is a proposed scope, not a claim of implementation parity with any existing
 ## Foundation / Phase 1
 - 01 Public website (initial implemented)
 - 14 Agent Portal (initial implemented)
-- 33 User & RBAC (initial roles implemented; MFA, account lifecycle and access review pending)
-- 35 System Administration (pending)
-- 36 Audit & Security (baseline controls implemented; complete audit and monitoring pending)
+- 33 User & RBAC (role and non-admin lifecycle implemented; MFA, recovery and access review pending)
+- 35 System Administration (initial admin accounts and audit console; provider/config admin pending)
+- 36 Audit & Security (application audit + baseline security headers implemented; external immutable audit and monitoring pending)
 
 ## Sales / Phase 2
 - 02 Insurance Marketplace (pending)
