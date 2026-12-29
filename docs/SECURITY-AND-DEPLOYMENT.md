@@ -14,7 +14,7 @@
 1. MFA for privileged users, secure password reset/recovery, email verification, account/offboarding approvals, documented access reviews and sessions/timeouts.
 2. Fine-grained manager/team permissions, finance/compliance separation, service accounts and API credentials with rotation.
 3. Global alerting, immutable centralized audit sink with retention and deletion policy, backup encryption, restore drills, clock synchronization, incident response.
-4. Dependency lock/audit, SAST/DAST, rate limits on public endpoints, penetration testing and threat model review.
+4. Continuous dependency audit (lock committed, CI audit configured), SAST/DAST, rate limits on public endpoints, penetration testing and threat model review.
 5. Configure trusted proxies and TLS/HSTS on actual hosting; production security headers on static assets and app routes; serve only public/.
 6. Secrets in approved environment store, never in public Git; no real data in test, logs or fixtures.
 7. UAT with provider-approved integration/data, signed webhooks, secure payments, reconciliation and PDPA review before live activity.
