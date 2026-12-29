@@ -66,12 +66,14 @@ def get(browser,path,label,expected=200):
     global active
     active=label
     status,body,headers=browser.request(path)
+    if status!=expected: print(f"{label}: expected HTTP {expected}, actual {status}",flush=True)
     check(label,status==expected)
     return body,headers
 def post(browser,path,fields,label,expected=302):
     global active
     active=label
     status,body,headers=browser.request(path,fields)
+    if status!=expected: print(f"{label}: expected HTTP {expected}, actual {status}",flush=True)
     check(label,status==expected)
     return body,headers
 def login(role):

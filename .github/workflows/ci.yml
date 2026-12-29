@@ -255,7 +255,7 @@ jobs:
           printf 'APP_SANDBOX_WEBHOOK_SECRET=%s\n' "$APP_SANDBOX_WEBHOOK_SECRET" >> .env.local
           setsid php -d variables_order=EGPCS -d upload_max_filesize=6M -d post_max_size=8M -S 127.0.0.1:8080 -t public > "$RUNNER_TEMP/phase7-http.log" 2>&1 &
           server=$!
-          trap 'kill -- -"$server" 2>/dev/null || true; rm -f "$credentials" .env.local' EXIT
+          trap 'rc=$?; if [ "$rc" -ne 0 ]; then grep -E "Fatal error|Uncaught|critical|exception|http_request" "$RUNNER_TEMP/phase7-http.log" | tail -40 || true; fi; kill -- -"$server" 2>/dev/null || true; rm -f "$credentials" .env.local' EXIT
           for i in $(seq 1 30); do
             if curl -fsS -H 'X-Forwarded-Proto: https' http://127.0.0.1:8080/ready >/dev/null; then break; fi
             sleep 1
