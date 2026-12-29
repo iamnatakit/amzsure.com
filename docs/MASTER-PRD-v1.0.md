@@ -101,3 +101,6 @@ Each story requires implementation, tested positive/negative access cases, data 
 - Manager team scope is future work; currently managers access their own records only.
 - Commission, referral, cancellation/refund, eligibility and payout rules must be supplied and verified by owner before implementation.
 - Prototype UI is independent and custom CSS; Bootstrap/Symfony UX integration may be selected later.
+
+## 9. Approved scope extension — M39 Corporate Insurance Management
+M39 extends the original 36-module baseline, not a declaration that other proposed modules are implemented. Personal/corporate and life/non-life catalog filters are explicit; Keyman, group life/health and corporate risk families are distinct. Increment 1 covers demo discovery, admin categorization and existing demo quote/CRM workflows. Corporate account/risk data and real insurer transactions require separate requirements, authorization and privacy/security review. See [M39 design and acceptance](M39-CORPORATE-INSURANCE.md).
