@@ -125,7 +125,7 @@ jobs:
           export PHP_CLI_SERVER_WORKERS=4
           setsid php -d variables_order=EGPCS -d upload_max_filesize=6M -d post_max_size=8M -S 127.0.0.1:8080 -t public > "$RUNNER_TEMP/amzsure-http.log" 2>&1 &
           server=$!
-          trap 'rc=$?; if [ "$rc" -ne 0 ]; then grep -E "http_request|Development Server|Fatal error|Uncaught" "$RUNNER_TEMP/amzsure-http.log" | tail -30 || true; fi; kill -- -"$server" 2>/dev/null || true; rm -f .env.local' EXIT
+          trap 'rc=$?; if [ "$rc" -ne 0 ]; then grep -oE "status[^0-9]*[0-9]+" "$RUNNER_TEMP/amzsure-http.log" | sort | uniq -c || true; grep -E "Fatal error|Uncaught|Failed to listen" "$RUNNER_TEMP/amzsure-http.log" | tail -20 || true; fi; kill -- -"$server" 2>/dev/null || true; rm -f .env.local' EXIT
           for i in $(seq 1 30); do
             if curl -fsS -H 'X-Forwarded-Proto: https' http://127.0.0.1:8080/health >/dev/null; then break; fi
             sleep 1
