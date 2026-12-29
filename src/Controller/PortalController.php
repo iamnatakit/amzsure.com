@@ -2,7 +2,7 @@
 declare(strict_types=1);
 namespace App\Controller;
 use App\Entity\{Account, Customer, Quotation, Policy};
-use App\Service\{DemoPremiumCalculator, AuditLogger};
+use App\Service\{DemoPremiumCalculator, AuditLogger, SalesWorkflow};
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\{Request, Response};
@@ -74,24 +74,14 @@ final class PortalController extends AbstractController
     }
     #[Route('/portal/quotes/{id}/submit', name: 'quote_submit', requirements: ['id'=>'\d+'], methods: ['POST'])]
     #[IsGranted('ROLE_AGENT')]
-    public function submitQuote(int $id, Request $request, EntityManagerInterface $em, AuditLogger $audit): Response
+    public function submitQuote(int $id, Request $request, EntityManagerInterface $em, SalesWorkflow $workflow): Response
     {
         $this->validateToken($request,'submit_quote_'.$id);
-        $quote = $em->find(Quotation::class,$id);
-        if (!$quote) throw $this->createNotFoundException();
+        $quote=$em->find(Quotation::class,$id); if (!$quote) throw $this->createNotFoundException();
         $this->assertOwner($quote->owner);
-        if ($quote->status === 'DRAFT') {
-            $actor=$this->account();
-            try {
-                $em->wrapInTransaction(function(EntityManagerInterface $em) use($quote,$actor,$audit) {
-                    $quote->status='DEMO_SUBMITTED'; $em->persist(new Policy($quote));
-                    $audit->record($actor,'quote.submitted_demo','quotation',$quote->id,['previous_status'=>'DRAFT','status'=>'DEMO_SUBMITTED']);
-                });
-            } catch (\Doctrine\DBAL\Exception\UniqueConstraintViolationException) {
-                return $this->redirectToRoute('portal');
-            }
-            $this->addFlash('success','สร้างงานกรมธรรม์จำลองแล้ว');
-        }
-        return $this->redirectToRoute('portal');
+        try { $workflow->submit($quote,$this->account()); }
+        catch (\DomainException) { $this->addFlash('error','ใบเสนอราคาหมดอายุหรือแผนไม่พร้อมใช้งาน'); return $this->redirectToRoute('portal'); }
+        catch (\Doctrine\DBAL\Exception\UniqueConstraintViolationException) { return $this->redirectToRoute('portal'); }
+        $this->addFlash('success','สร้างรายการส่งงานจำลองแล้ว'); return $this->redirectToRoute('portal');
     }
 }

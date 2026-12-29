@@ -1,6 +1,6 @@
 # AMZSURE.COM — Insurance & AI Sales Platform
 
-**Status:** v0.1.1-alpha / Phase 1.1. Not a production insurance service.
+**Status:** v0.2.0-alpha / Phase 2. Not a production insurance service.
 
 ## Stack
 
@@ -27,6 +27,7 @@ Then run:
 
 ```sh
 php bin/console doctrine:migrations:migrate --no-interaction
+php bin/console app:seed-demo-catalog
 php bin/console app:create-user admin@example.test "Demo Admin" ROLE_ADMIN
 php -S 127.0.0.1:8000 -t public
 ```
@@ -47,6 +48,17 @@ For a PHP built-in server, Symfony CLI may also be used: `symfony server:start`.
 
 The premium calculator uses fictional plans and rates. Nothing is sent to an insurer. There is no real payment, KYC, policy issuance, PII processing, production deployment or AI integration.
 
+## Phase 2 insurance sales demonstration
+
+- /marketplace — 12 sample plans, category filtering and comparison.
+- /admin/catalog — company, product and plan version administration.
+- /portal/crm — leads, conversion, customer profile and activity history.
+- /portal/quotation/{id} — saved quote snapshot with a browser-print layout.
+- /portal/orders — order tracking, simulated decision and private documents.
+- /portal/service — simulated policies, renewal queue and claims.
+
+All insurance prices, coverage, providers and outcomes are fictional. See [Phase 2](docs/PHASE-2.md) for scope and limitations.
+
 ## Production migration
 
 Do not commit credentials, SQLite databases, customer data or generated secrets. Configure encrypted secret management and production environment variables separately. Change DATABASE_URL to a MySQL connection, set APP_ENV=prod, APP_DEBUG=0, and apply migrations to an empty staging database. Test schema and workflows, transfer approved data using a validated export/import process, reconcile row counts, and only switch after UAT, security review and backup. Do not simply point the production app at a development database. See docs/ROADMAP.md and docs/SECURITY-AND-DEPLOYMENT.md.
@@ -55,6 +67,7 @@ Do not commit credentials, SQLite databases, customer data or generated secrets.
 
 ```sh
 APP_ENV=test php bin/console doctrine:migrations:migrate --no-interaction
+APP_ENV=test php bin/console app:seed-demo-catalog
 composer test
 ```
 

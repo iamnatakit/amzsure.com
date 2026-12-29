@@ -1,0 +1,16 @@
+{% extends 'base.html.twig' %}
+{% block title %}Insurance Marketplace • AMZSURE{% endblock %}
+{% block body %}
+<main class="content">
+<div class="heading"><div><h1>Insurance Marketplace</h1><p>สำรวจแผนและเปรียบเทียบข้อมูลเบื้องต้นจาก Catalog</p></div><span class="tag">DEMO ONLY</span></div>
+<div class="notice inner">บริษัท แผน ราคา และทุนทั้งหมดเป็นข้อมูลสมมติ ไม่ใช่ความคุ้มครองหรือข้อเสนอจริง</div>
+{% for type,messages in app.flashes %}{% for msg in messages %}<div class="{{ type }}">{{ msg }}</div>{% endfor %}{% endfor %}
+<section class="panel"><form class="inline-form" method="get"><label for="category">ประเภทประกัน</label><select id="category" name="category"><option value="">ทั้งหมด</option>{% for key,label in categories %}<option value="{{ key }}" {% if category==key %}selected{% endif %}>{{ label }}</option>{% endfor %}</select><button>ค้นหา</button></form></section>
+<form method="get" action="{{ path('marketplace_compare') }}">
+<div class="heading"><h2>แผนตัวอย่าง ({{ plans|length }})</h2><button type="submit" {% if plans|length < 2 %}disabled{% endif %}>เปรียบเทียบแผนที่เลือก</button></div><p class="muted">เลือก 2–3 แผนในประเภทเดียวกัน</p>
+<div class="offer-grid">
+{% for plan in plans %}
+<article class="panel offer"><div class="offer-label"><div class="provider-logo">{{ plan.product.insurer.code|slice(0,1) }}</div><div><strong>{{ plan.product.insurer.name }}</strong><p>{{ categories[plan.product.category] }}</p></div></div><h3>{{ plan.name }}</h3><span class="muted">เบี้ยต่อปีตัวอย่าง</span><strong class="price">฿{{ (plan.premiumSatang/100)|number_format(2) }}</strong><div class="details"><span>ทุนตัวอย่าง</span><strong>฿{{ (plan.coverageSatang/100)|number_format(2) }}</strong><span>เวอร์ชัน</span><strong>{{ plan.version }}</strong></div><p class="muted">{{ plan.terms }}</p><label class="check-option"><input type="checkbox" name="plans[]" value="{{ plan.id }}"> เลือกเปรียบเทียบ</label>{% if is_granted('ROLE_AGENT') %}<a class="button secondary" href="{{ path('catalog_quote',{id:plan.id}) }}">สร้างใบเสนอราคา</a>{% else %}<a class="button secondary" href="{{ path('app_login') }}">เข้าสู่ Agent Portal</a>{% endif %}</article>
+{% else %}<section class="panel">ยังไม่มีแผนที่เปิดใช้งาน — ให้ Administrator สร้าง Catalog หรือรันคำสั่ง seed demo ในคู่มือ</section>{% endfor %}
+</div></form></main>
+{% endblock %}

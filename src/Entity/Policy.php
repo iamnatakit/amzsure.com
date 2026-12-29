@@ -18,6 +18,12 @@ class Policy
     public string $status = 'DEMO_PENDING';
     #[ORM\Column(name: 'created_at', type: 'datetime_immutable')]
     public \DateTimeImmutable $createdAt;
+    #[ORM\Column(name:'demo_reference', length:80, nullable:true)]
+    public ?string $demoReference = null;
+    #[ORM\Column(name:'effective_at', type:'datetime_immutable', nullable:true)]
+    public ?\DateTimeImmutable $effectiveAt = null;
+    #[ORM\Column(name:'expires_at', type:'datetime_immutable', nullable:true)]
+    public ?\DateTimeImmutable $expiresAt = null;
     public function __construct(Quotation $quotation)
     {
         $this->quotation = $quotation; $this->owner = $quotation->owner;

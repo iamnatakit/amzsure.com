@@ -19,6 +19,13 @@ class Customer
     public string $stage = 'NEW';
     #[ORM\Column(name: 'created_at', type: 'datetime_immutable')]
     public \DateTimeImmutable $createdAt;
+    #[ORM\Column(length:180, nullable:true)]
+    public ?string $email = null;
+    #[ORM\Column(length:40, nullable:true)]
+    public ?string $phone = null;
+    #[ORM\Column(name:'updated_at', type:'datetime_immutable', nullable:true)]
+    public ?\DateTimeImmutable $updatedAt = null;
+    public const STAGES=['NEW','CONTACTED','QUALIFIED','CONVERTED','CLOSED'];
     public function __construct(Account $owner, string $name, string $interest)
     {
         $this->owner = $owner; $this->name = $name; $this->interest = $interest;

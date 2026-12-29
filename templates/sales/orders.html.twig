@@ -1,0 +1,4 @@
+{% extends 'base.html.twig' %}
+{% block body %}
+<main class="content"><div class="heading"><div><h1>Sales Orders</h1><p>งานส่งประกันจำลองและสถานะการดำเนินการ</p></div><a class="button secondary" href="{{ path('marketplace') }}">สร้างใหม่</a></div><div class="panel table-wrap"><table><thead><tr><th>Order</th><th>ลูกค้า</th><th>ใบเสนอราคา</th><th>เบี้ยตัวอย่าง</th><th>สถานะ</th><th>จัดการ</th></tr></thead><tbody>{% for order in orders %}<tr><td>DEMO-ORD-{{ order.id }}</td><td>{{ order.quotation.customer.name }}</td><td><a href="{{ path('quote_detail',{id:order.quotation.id}) }}">QT-{{ order.quotation.id }}</a></td><td>฿{{ (order.quotation.premiumSatang/100)|number_format(2) }}</td><td><span class="tag">{{ order.status }}</span></td><td><a class="button secondary small" href="{{ path('order_detail',{id:order.id}) }}">รายละเอียด</a></td></tr>{% else %}<tr><td colspan="6">ยังไม่มีงาน</td></tr>{% endfor %}</tbody></table></div></main>
+{% endblock %}
