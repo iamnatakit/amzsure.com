@@ -42,7 +42,7 @@ class ProviderSubmission
     public string $reconciliationStatus='NOT_CHECKED';
     #[ORM\Column(name:'reconciled_at',type:'datetime_immutable',nullable:true)]
     public ?\DateTimeImmutable $reconciledAt=null;
-    #[ORM\Version, ORM\Column(options:['default'=>1])]
+    #[ORM\Version, ORM\Column(type:'integer',options:['default'=>1])]
     public int $revision=1;
     #[ORM\Column(name:'created_at',type:'datetime_immutable')]
     public \DateTimeImmutable $createdAt;

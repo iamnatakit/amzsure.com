@@ -27,7 +27,7 @@ jobs:
       - run: php bin/console lint:yaml config
       - run: php bin/console lint:twig templates
       - run: php bin/console doctrine:migrations:migrate --no-interaction
-      - run: php bin/console doctrine:schema:validate
+      - run: php bin/console doctrine:schema:validate || { php bin/console doctrine:schema:update --dump-sql; exit 1; }
       - run: php bin/console app:seed-demo-catalog
       - run: php bin/console app:seed-demo-catalog
       - run: vendor/bin/phpunit
@@ -58,7 +58,7 @@ jobs:
           coverage: none
       - run: composer install --no-interaction --prefer-dist
       - run: php bin/console doctrine:migrations:migrate --no-interaction
-      - run: php bin/console doctrine:schema:validate
+      - run: php bin/console doctrine:schema:validate || { php bin/console doctrine:schema:update --dump-sql; exit 1; }
       - run: php bin/console app:seed-demo-catalog
       - run: php bin/console app:seed-demo-catalog
       - run: vendor/bin/phpunit
