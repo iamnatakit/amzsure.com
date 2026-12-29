@@ -1,0 +1,15 @@
+{% extends 'base.html.twig' %}
+{% block title %}Corporate Insurance • AMZSURE{% endblock %}
+{% block body %}
+<main class="content">
+<div class="heading"><div><h1>Corporate Insurance Management</h1><p>แยกความต้องการประกันชีวิตและประกันวินาศภัยสำหรับองค์กร</p></div><span class="tag">DEMO ONLY</span></div>
+<div class="notice inner">ตัวอย่างหมวดความเสี่ยงเพื่อการวางแผนเท่านั้น ไม่ใช่ข้อเสนอขายหรือการยืนยันสิทธิ์จำหน่าย การรับประกันและราคาจริงขึ้นกับบริษัทประกันที่ได้รับอนุญาต</div>
+<div class="insurance-groups">{% for key,item in groups %}
+<section class="panel insurance-group"><h2>{{ item.label }}</h2><p>{{ item.description }}</p>
+<ul>{% for category in item.categories %}<li><a href="{{ path('marketplace',{group:key,category:category}) }}">{{ categories[category] }}</a></li>{% endfor %}</ul>
+<a class="button" href="{{ path('marketplace',{group:key}) }}">ดู Catalog สาธิต</a>
+</section>{% endfor %}</div>
+<p class="muted">แผนที่ยังไม่มีใน Catalog ต้องรอข้อมูลผลิตภัณฑ์ที่ตรวจสอบแล้ว ผู้ดูแลระบบสามารถเพิ่มแผนสมมติเพื่อทดสอบ Workflow ได้เท่านั้น</p>
+<div class="quick-links"><a class="button secondary" href="{{ path('marketplace') }}">กลับ Marketplace</a>{% if is_granted('ROLE_AGENT') %}<a class="button secondary" href="{{ path('crm') }}">CRM สาธิต</a>{% endif %}{% if is_granted('ROLE_ADMIN') %}<a class="button secondary" href="{{ path('admin_catalog') }}">จัดการ Catalog</a>{% endif %}</div>
+</main>
+{% endblock %}

@@ -12,7 +12,20 @@ final class CatalogController extends AbstractController
     public function index(Request $request,InsuranceGateway $gateway): Response
     {
         $category=(string)$request->query->get('category','');
-        return $this->render('marketplace/index.html.twig',['plans'=>$gateway->availablePlans($category),'categories'=>InsuranceGateway::CATEGORIES,'category'=>$category]);
+        $group=(string)$request->query->get('group','');
+        try{$plans=$gateway->availablePlans($category,$group);}
+        catch(\InvalidArgumentException){throw new \Symfony\Component\HttpKernel\Exception\BadRequestHttpException('Invalid catalog filter.');}
+        $categories=InsuranceGateway::CATEGORIES;
+        return $this->render('marketplace/index.html.twig',[
+            'plans'=>$plans,'categories'=>$categories,'category'=>$category,'group'=>$group,
+            'groups'=>InsuranceGateway::GROUPS,
+            'filterCategories'=>$group===''?$categories:array_intersect_key($categories,array_flip(InsuranceGateway::GROUPS[$group]['categories'])),
+        ]);
+    }
+    #[Route('/corporate-insurance',name:'corporate_insurance',methods:['GET'])]
+    public function corporate(): Response
+    {
+        return $this->render('marketplace/corporate.html.twig',['groups'=>array_intersect_key(InsuranceGateway::GROUPS,['corporate_life'=>true,'corporate_nonlife'=>true]),'categories'=>InsuranceGateway::CATEGORIES]);
     }
     #[Route('/marketplace/compare',name:'marketplace_compare',methods:['GET'])]
     public function compare(Request $request,InsuranceGateway $gateway): Response

@@ -56,3 +56,7 @@ Real insurer integrations, signed approvals, licensing, PDPA controls, payment s
 
 ## Phase 7 — local insurance provider sandbox
 - Motor Catalog integration with HORIZON/LUMINA/ATLAS fictional providers, persistent idempotent submission queue, bounded retry, signed event receipt/replay validation and admin reconciliation. External insurer sandbox/production interfaces, real rates and issuance remain pending. See [Phase 7](PHASE-7.md).
+
+## Approved extension — M39 Corporate Insurance Management (increment 1)
+- Four catalog segments: personal life, personal non-life, corporate life, corporate non-life. Explicit Keyman and corporate property demo plans, corporate overview, admin catalog and CRM categories; legacy ambiguous health/business categories remain accessible but unclassified. See [M39](M39-CORPORATE-INSURANCE.md).
+- Corporate account profiles, risk surveys, employee census, specialist workflows, approved real product data, insurer authorization, underwriting and live issuance remain future. IDs M37/M38 and other proposed extensions are not included in this increment.
