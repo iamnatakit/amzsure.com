@@ -1,0 +1,5 @@
+{% extends 'base.html.twig' %}
+{% block title %}เข้าสู่ระบบ • AMZSURE{% endblock %}
+{% block body %}
+<div class="login"><h1>Agent Login</h1><p>เข้าสู่พื้นที่ทำงานที่ได้รับอนุญาต</p>{% if error %}<div class="error">เข้าสู่ระบบไม่สำเร็จ โปรดตรวจสอบข้อมูล</div>{% endif %}<form method="post"><label for="email">อีเมล</label><input type="email" id="email" name="_username" value="{{ last_username }}" autocomplete="username" required><label for="pw">รหัสผ่าน</label><input type="password" id="pw" name="_password" autocomplete="current-password" required><input type="hidden" name="_csrf_token" value="{{ csrf_token('authenticate') }}"><button>เข้าสู่ระบบ</button></form></div>
+{% endblock %}

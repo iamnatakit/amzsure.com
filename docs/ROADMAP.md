@@ -1,0 +1,50 @@
+# AMZSURE module roadmap (36 modules)
+
+This is a proposed scope, not a claim of implementation parity with any existing insurer or broker.
+
+## Foundation / Phase 1
+- 01 Public website (initial implemented)
+- 14 Agent Portal (initial implemented)
+- 33 User & RBAC (initial roles implemented; MFA, account lifecycle and access review pending)
+- 35 System Administration (pending)
+- 36 Audit & Security (baseline controls implemented; complete audit and monitoring pending)
+
+## Sales / Phase 2
+- 02 Insurance Marketplace (pending)
+- 03 Premium Calculator (demo only)
+- 04 Insurance Comparison (pending)
+- 05 Quotation (initial demo persisted)
+- 06 Sales Order (initial simulation)
+- 07 Policy Management (initial simulation)
+- 08 Renewal Management (pending)
+- 09 Claims Management (pending)
+- 10 Customer CRM (initial demo persisted)
+- 11 Lead Management (pending)
+- 29 Document Management (pending)
+- 30 Insurance API Gateway (pending)
+
+## Agents, finance / Phase 3
+- 12 Payment Management (pending)
+- 13 Installment Management (pending)
+- 15 Agent Recruitment (pending)
+- 16 Team Management (pending)
+- 17 Commission Management (pending)
+- 18 Referral Management (pending; requires verified authorization and compensation plan)
+- 19 Wallet Management (pending)
+- 20 Promotion Management (pending)
+- 31 Business Analytics (pending)
+- 32 Accounting & Finance (pending)
+
+## AI and marketing / Phase 4
+- 21 Learning Management (pending)
+- 22 Seminar Management (pending)
+- 23 Marketing Automation (pending)
+- 24 Email Marketing (pending)
+- 25 AI Insurance Assistant (pending)
+- 26 AI Lead Qualification (pending)
+- 27 AI Multi-Agent Routing (pending)
+- 28 Omnichannel Communication (pending)
+- 34 PDPA & Compliance (pending)
+
+## Deployment gate / Phase 5
+Real insurer integrations, signed approvals, licensing, PDPA controls, payment security, independent security review, full UAT, backups, restore drills, MySQL staging verification and monitored deployment are mandatory before real transactions. Neither roadmap completion nor demo functionality alone authorizes production.

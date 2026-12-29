@@ -1,0 +1,4 @@
+<!doctype html>
+<html lang="th">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{% block title %}AMZSURE Insure Partner{% endblock %}</title><link rel="stylesheet" href="/style.css"></head>
+<body><header class="nav"><a class="brand" href="{{ path('home') }}">AMZ<span>SURE</span><small>INSURE PARTNER</small></a><nav>{% if app.user %}<a href="{{ path('portal') }}">Agent Portal</a><form method="post" action="{{ path('app_logout') }}"><input type="hidden" name="_csrf_token" value="{{ csrf_token('logout') }}"><button class="secondary">ออกจากระบบ</button></form>{% else %}<a class="button" href="{{ path('app_login') }}">Agent Login</a>{% endif %}</nav></header><div class="notice">DEVELOPMENT • ข้อมูลและเบี้ยทั้งหมดเป็นข้อมูลสาธิต ไม่สามารถซื้อประกันจริงได้</div>{% block body %}{% endblock %}<footer>AMZSURE.COM • Development v0.1.0-alpha</footer></body></html>
