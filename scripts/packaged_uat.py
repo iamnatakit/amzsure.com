@@ -179,9 +179,11 @@ try:
     post(admin,form["action"],form["fields"],"sandbox_reconcile")
     page,_=get(agent,"/portal/provider-sandbox","sandbox_final_reload")
     check("sandbox_accepted_match","ACCEPTED" in page and "MATCH" in page)
-except Exception:
+except Exception as exc:
+    # Report exception type only: no raw payload, cookies, credentials or trace.
+    print(f'{active}: exception_type={type(exc).__name__}',flush=True)
     if not results or results[-1]["status"]!="FAIL":
-        results.append({"id":active,"status":"FAIL"})
+        results.append({"id":active,"status":"FAIL","exception_type":type(exc).__name__})
         print(active+": FAIL",flush=True)
 finally:
     a.output.parent.mkdir(parents=True,exist_ok=True)

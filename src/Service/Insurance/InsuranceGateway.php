@@ -32,7 +32,7 @@ final class InsuranceGateway
     {
         if(($category!==''&&!isset(self::CATEGORIES[$category]))||($group!==''&&!isset(self::GROUPS[$group]))||($category!==''&&$group!==''&&self::groupFor($category)!==$group))throw new \InvalidArgumentException('Invalid catalog filter.');
         $qb=$this->em->getRepository(PlanVersion::class)->createQueryBuilder('p')
-            ->join('p.product','pr')->join('pr.insurer','i')
+            ->join('p.product','pr')->join('pr.insurer','i')->addSelect('pr','i')
             ->andWhere('p.active=true AND pr.active=true AND i.active=true')
             ->orderBy('p.premiumSatang','ASC')->addOrderBy('p.id','ASC')->setMaxResults(100);
         if (isset(self::CATEGORIES[$category])) $qb->andWhere('pr.category=:cat')->setParameter('cat',$category);
