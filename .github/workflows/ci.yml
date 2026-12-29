@@ -32,6 +32,7 @@ jobs:
       - run: php bin/console app:seed-demo-catalog
       - run: vendor/bin/phpunit
       - run: php bin/console app:marketing:dispatch-demo --limit=10
+      - run: php bin/console app:release:preflight --target=demo
   mysql:
     runs-on: ubuntu-latest
     services:
@@ -62,3 +63,108 @@ jobs:
       - run: php bin/console app:seed-demo-catalog
       - run: vendor/bin/phpunit
       - run: php bin/console app:marketing:dispatch-demo --limit=10
+      - run: php bin/console app:release:preflight --target=demo
+  staging-readiness:
+    runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: root-test-only
+          MYSQL_DATABASE: amzsure_stage
+          MYSQL_USER: amzsure_app
+          MYSQL_PASSWORD: ci-staging-only
+        ports:
+          - 3306:3306
+        options: --health-cmd="mysqladmin ping -h localhost" --health-interval=10s --health-timeout=5s --health-retries=10
+    env:
+      APP_ENV: prod
+      APP_DEBUG: '0'
+      APP_MODE: demo
+      APP_DEPLOYMENT: staging
+      APP_ALLOWED_HOSTS: localhost,127.0.0.1
+      APP_TRUSTED_PROXIES: 127.0.0.1
+      APP_MAINTENANCE: '0'
+      DATABASE_URL: mysql://amzsure_app:ci-staging-only@127.0.0.1:3306/amzsure_stage?serverVersion=8.0&charset=utf8mb4
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: pdo_mysql, mbstring, intl, fileinfo
+          tools: composer:v2
+          coverage: none
+      - name: Prepare ephemeral staging secret
+        run: printf 'APP_SECRET=%s\n' "$(openssl rand -hex 32)" >> "$GITHUB_ENV"
+      - name: Repository hygiene
+        run: python3 scripts/repository_hygiene.py
+      - name: Install locked production dependencies
+        run: composer install --no-dev --no-interaction --prefer-dist --classmap-authoritative
+      - name: Migrate and preflight staging
+        run: |
+          php bin/console app:release:preflight --target=staging --config-only
+          mkdir -p -m 700 var/private-documents
+          php bin/console doctrine:migrations:migrate --no-interaction
+          php bin/console doctrine:schema:validate
+          php bin/console app:seed-demo-catalog
+          php bin/console cache:clear --env=prod --no-debug
+          mkdir -p evidence
+          php bin/console app:release:preflight --target=staging | tee evidence/preflight.json
+          if php bin/console app:release:preflight --target=live > evidence/live-gate.json; then
+            echo 'Live gate unexpectedly accepted'; exit 1
+          fi
+      - name: HTTP guard and synthetic benchmark
+        run: |
+          export PHP_CLI_SERVER_WORKERS=4
+          setsid php -d upload_max_filesize=6M -d post_max_size=8M -S 127.0.0.1:8080 -t public > "$RUNNER_TEMP/amzsure-http.log" 2>&1 &
+          server=$!
+          trap 'kill -- -"$server" 2>/dev/null || true' EXIT
+          for i in $(seq 1 30); do
+            if curl -fsS -H 'X-Forwarded-Proto: https' http://127.0.0.1:8080/health >/dev/null; then break; fi
+            sleep 1
+          done
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8080/health)" = 403
+          test "$(curl -s -o /dev/null -w '%{http_code}' -H 'Host: invalid.example.test' -H 'X-Forwarded-Proto: https' http://127.0.0.1:8080/health)" = 421
+          curl -fsS -H 'X-Forwarded-Proto: https' -D evidence/security-headers.txt -o /dev/null http://127.0.0.1:8080/ready
+          grep -qi '^content-security-policy:' evidence/security-headers.txt
+          grep -qi '^strict-transport-security:' evidence/security-headers.txt
+          grep -qi '^x-request-id:' evidence/security-headers.txt
+          python3 scripts/http_benchmark.py --requests 120 --workers 8 --output evidence/benchmark.json
+          echo 'TLS-proxy, host and header checks PASS.' > evidence/http-guard.txt
+      - name: Encrypted backup and restore drill
+        run: |
+          if ! command -v mysqldump >/dev/null; then sudo apt-get update && sudo apt-get install -y mysql-client; fi
+          umask 077
+          tmp=$(mktemp -d)
+          trap 'rm -rf "$tmp"' EXIT
+          printf '[client]\nhost=127.0.0.1\nport=3306\nuser=root\npassword=root-test-only\n' > "$tmp/mysql.cnf"
+          openssl rand -hex 32 > "$tmp/gpg.pass"
+          mysql --defaults-extra-file="$tmp/mysql.cnf" -e 'CREATE DATABASE amzsure_restore;'
+          key=$(openssl rand -hex 24)
+          printf 'Synthetic document for backup validation only\n' > "var/private-documents/$key"
+          export APP_MAINTENANCE=1
+          archive=$(bash deploy/backup-mysql.sh "$tmp/mysql.cnf" amzsure_stage var/private-documents "$tmp/backups" "$tmp/gpg.pass")
+          RESTORE_CONFIRM=RESTORE_TO_amzsure_restore bash deploy/restore-mysql.sh "$archive" "$tmp/mysql.cnf" amzsure_restore "$tmp/restored-docs" "$tmp/gpg.pass"
+          cmp "var/private-documents/$key" "$tmp/restored-docs/$key"
+          src_tables=$(mysql --defaults-extra-file="$tmp/mysql.cnf" -N amzsure_stage -e 'SELECT COUNT(*) FROM information_schema.tables WHERE table_schema=DATABASE()')
+          dst_tables=$(mysql --defaults-extra-file="$tmp/mysql.cnf" -N amzsure_restore -e 'SELECT COUNT(*) FROM information_schema.tables WHERE table_schema=DATABASE()')
+          test "$src_tables" = "$dst_tables"
+          test "$(mysql --defaults-extra-file="$tmp/mysql.cnf" -N amzsure_stage -e 'SELECT COUNT(*) FROM plan_versions')" = "$(mysql --defaults-extra-file="$tmp/mysql.cnf" -N amzsure_restore -e 'SELECT COUNT(*) FROM plan_versions')"
+          echo "PASS: encrypted backup; restored $dst_tables tables; plan rows and synthetic file matched." | tee evidence/restore-drill.txt
+          if RESTORE_CONFIRM=RESTORE_TO_amzsure_restore bash deploy/restore-mysql.sh "$archive" "$tmp/mysql.cnf" amzsure_restore "$tmp/another-docs" "$tmp/gpg.pass"; then exit 1; fi
+          echo 'Nonempty database overwrite blocked.' >> evidence/restore-drill.txt
+      - name: Build deployment package
+        run: |
+          mkdir -p "$RUNNER_TEMP/amzsure-release" dist
+          git archive HEAD | tar -x -C "$RUNNER_TEMP/amzsure-release"
+          cp -a vendor "$RUNNER_TEMP/amzsure-release/vendor"
+          rm -rf "$RUNNER_TEMP/amzsure-release/.github" "$RUNNER_TEMP/amzsure-release/tests" "$RUNNER_TEMP/amzsure-release/.env.test" "$RUNNER_TEMP/amzsure-release/phpunit.xml.dist"
+          tar -czf dist/amzsure-v0.5.0-rc.1.tar.gz -C "$RUNNER_TEMP/amzsure-release" .
+          (cd dist; sha256sum amzsure-v0.5.0-rc.1.tar.gz > amzsure-v0.5.0-rc.1.tar.gz.sha256)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: amzsure-staging-rc1
+          path: |
+            dist/
+            evidence/
+          retention-days: 30

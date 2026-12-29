@@ -1,0 +1,32 @@
+# Plesk/MySQL staging deployment runbook
+
+This targets a restricted **demo staging** site, not live AMZSURE transactions. Verify hosting features and access with the operator; do not expose customer data.
+
+## Prerequisites
+- Separate staging subdomain, HTTPS certificate, access restriction (password protection/VPN/allowlist), PHP 8.3, Composer 2 or packaged vendor, SSH/terminal or hosting-administrator support.
+- Extensions pdo_mysql, mbstring, intl, OpenSSL, fileinfo, ctype, iconv. Set upload_max_filesize >= 6M and post_max_size >= 8M for 5 MB demo upload. Confirm logs and sessions outside public.
+- Separate empty MySQL 8 database/user, no root; migration user needs schema privileges during deploy. Runtime account should be narrower after migration (separate credentials recommended). Never embed credentials in Git or artifact.
+- Configure known reverse proxy address if required; never use wildcard trust. Verify proxy strips attacker-provided forwarded headers. Actual TLS must be tested on host.
+- Document root MUST be project/public; var/, vendor/, config/, .env* and deployment files outside web root. Apache .htaccess supplied; verify rewrite and static headers on actual hosting. If Nginx serves directly, have hosting operator verify equivalent restrictions.
+- Linux shell utilities for encrypted backups: mysql, mysqldump, gpg, openssl, tar, coreutils. Backup passphrase and database client option file mode 0600, stored outside web and separately.
+
+## Deploy
+1. Download amzsure-staging-rc1 artifact from passing CI; verify with **sha256sum -c amzsure-v0.5.0-rc.1.tar.gz.sha256**. Extract in new release directory, not existing live document root. Do not copy developer database or var.
+2. Configure .env.production.example values (replace placeholders; generate APP_SECRET using openssl rand -hex 32). Set exact staging host and URL-encoded password in DATABASE_URL. Keep APP_MODE=demo and APP_DEPLOYMENT=staging.
+3. Enable staging access restriction, stop existing queue/writers. For upgrades take verified backup. Run **php bin/console app:release:preflight --target=staging --config-only**; confirm correct target.
+4. Run **MIGRATION_BACKUP_CONFIRMED=YES bash deploy/prepare-staging.sh** (export app environment to shell; if Composer unavailable use bundled vendor and equivalent migration/schema/cache/preflight commands). Do not set maintenance during this script's preflight; block access externally during update.
+5. For demo only, run php bin/console app:seed-demo-catalog and provision a unique local admin with php bin/console app:create-user admin@example.test "Staging Admin" ROLE_ADMIN interactively. Do not use a default password. Configure root to public/ and inspect permissions.
+6. Verify /health, /ready, /login, /admin/operations, headers and HTTPS. Attempt requests to /.env, /var, /vendor and confirm inaccessible. Check UAT. Protect staging access despite robots/noindex.
+7. If desired use Plesk Scheduled Tasks for demo worker only: cd /absolute/project && /path/to/php bin/console app:marketing:dispatch-demo --limit=100. Stop during backup/maintenance. This never sends messages to providers. Configure PHP error log collection and readiness alerting.
+8. Record exact commit, checksum, host preflight and UAT. Do not switch live domain or enable transactions.
+
+## Backup & restore
+Enable APP_MAINTENANCE=1 in serving environment, stop all scheduled jobs/writers, verify requests are blocked, then use:
+
+    APP_MAINTENANCE=1 bash deploy/backup-mysql.sh /private/mysql.cnf amzsure_stage /project/var/private-documents /private/backups /private/gpg.pass
+
+Protect encrypted archive separately, retain checksum and passphrase with controlled access. Restore to a different empty database and empty document path:
+
+    APP_MAINTENANCE=1 RESTORE_CONFIRM=RESTORE_TO_amzsure_restore bash deploy/restore-mysql.sh /private/backups/actual-file.tar.gz.gpg /private/mysql.cnf amzsure_restore /private/restore-docs /private/gpg.pass
+
+Verify row counts, hashes, schema, login and representative flows in isolated restored staging. Do not overwrite existing app or source DB. Rollback after incompatible migrations uses isolated pre-migration restore, app release rollback and explicitly approved switch, not destructive migration down. Define RPO/RTO, offsite policy, key custody, expiry and incident response before live operation.

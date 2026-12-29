@@ -47,4 +47,6 @@ This is a proposed scope, not a claim of implementation parity with any existing
 - 34 PDPA & Compliance (demo consent/DNC gate, notice history and request register; legal and production privacy review pending)
 
 ## Deployment gate / Phase 5
+- Staging release candidate v0.5.0-rc.1: configuration and runtime guards, session limits, structured operational logging, readiness, admin operations dashboard, deployment artifact, CI load smoke, encrypted backup/restore drill and UAT checklist implemented.
+- Ready-for-demo/staging evidence must be checked against the exact CI run and actual host preflight. Live release remains BLOCKED.
 Real insurer integrations, signed approvals, licensing, PDPA controls, payment security, independent security review, full UAT, backups, restore drills, MySQL staging verification and monitored deployment are mandatory before real transactions. Neither roadmap completion nor demo functionality alone authorizes production.

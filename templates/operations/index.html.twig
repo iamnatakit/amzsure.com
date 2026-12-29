@@ -1,0 +1,8 @@
+{% extends 'base.html.twig' %}
+{% block body %}
+<main class="content"><div class="heading"><div><h1>Operations & Release Gate</h1><p>{{ release }} · {{ deployment }} / {{ environment }}</p></div><a class="button secondary" href="{{ path('admin_dashboard') }}">Admin</a></div>
+<div class="notice inner">Live transactions BLOCKED · ระบบนี้รองรับ Demo / Staging เท่านั้น ไม่ใช่การรับรอง Production</div>
+<div class="offer-grid">{% for key,value in {'Queued messages':metrics.queued|default(0),'Suppressed messages':metrics.suppressed|default(0),'Open privacy requests':metrics.openPrivacy|default(0),'Active accounts':metrics.activeAccounts|default(0),'Demo payment plans':metrics.openPaymentPlans|default(0),'Audit events':metrics.auditEvents|default(0)} %}<section class="panel"><p class="muted">{{ key }}</p><strong class="price">{{ value }}</strong></section>{% endfor %}</div>
+<section class="panel"><h2>Readiness checks</h2><div class="table-wrap"><table><thead><tr><th>Check</th><th>Result</th></tr></thead><tbody>{% for label,ok in checks %}<tr><td>{{ label }}</td><td><strong>{{ ok ? 'PASS' : 'BLOCKED' }}</strong></td></tr>{% endfor %}</tbody></table></div><div class="inline-form"><a class="button secondary" href="{{ path('health') }}">Liveness</a><a class="button secondary" href="{{ path('readiness') }}">Readiness</a></div></section>
+<section class="panel"><h2>Live release blockers</h2><ul>{% for b in blockers %}<li>{{ b|replace({'_':' '}) }}</li>{% endfor %}</ul><p class="muted">ตรวจสอบจริงและลงนามโดยผู้รับผิดชอบก่อนอนุญาตใช้ข้อมูลหรือธุรกรรมจริง</p></section></main>
+{% endblock %}

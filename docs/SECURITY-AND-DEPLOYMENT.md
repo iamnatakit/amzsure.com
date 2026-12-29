@@ -1,4 +1,4 @@
-# Foundation security and deployment checklist
+# Security and deployment checklist (Phase 5 RC)
 
 ## Implemented baseline
 
@@ -8,6 +8,12 @@
 - Application audit events for account create/update, CLI provision, authentication and demo sales writes. Audit metadata only allowlisted status/role fields; never password, token, full request body or customer names. Read-only AUDIT display for admin. Auth log failures emit generic operational error; external monitoring is a future gate.
 - CSP, frame restrictions, MIME sniff prevention, privacy/permissions and HSTS on HTTPS; no-store for login/admin/portal.
 - Initial and additive migrations plus CI testing on SQLite and MySQL.
+
+## Phase 5 baseline improvements
+
+- Live configuration is blocked; production PHP runtime requires explicit demo/staging, strong secret, non-root MySQL, exact allowed host and HTTPS. Proxy trust must be restricted to exact known proxy addresses.
+- 30-minute protected-route idle timeout and eight-hour absolute protected-route lifetime, request size boundary, local marketplace rate limiting, noindex, request IDs, sanitized operational timing log, readiness check and admin dashboard.
+- CI staging benchmark and encrypted database/file backup-restore rehearsal; see exact Actions evidence. No third-party DAST or independent penetration testing was performed.
 
 ## Pending and mandatory before production
 

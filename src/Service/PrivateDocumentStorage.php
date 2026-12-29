@@ -16,9 +16,10 @@ final class PrivateDocumentStorage
         $name=basename(str_replace('\\','/',$file->getClientOriginalName()));
         $name=mb_substr(preg_replace('/[\x00-\x1F\x7F]/u','',$name)??'document',0,180);
         if ($name==='') $name='document';
+        if (is_link($this->root)) throw new \RuntimeException('Unsafe storage directory.');
         if (!is_dir($this->root) && !mkdir($this->root,0700,true) && !is_dir($this->root)) throw new \RuntimeException('Cannot initialize storage.');
         $key=bin2hex(random_bytes(24));
-        $file->move($this->root,$key); $path=$this->path($key); chmod($path,0600);
+        $file->move($this->root,$key); $path=$this->path($key); if(!chmod($path,0600)){ $this->remove($key); throw new \RuntimeException('Cannot protect uploaded file.'); }
         $hash=hash_file('sha256',$path);
         if (!$hash) { $this->remove($key); throw new \RuntimeException('Cannot verify uploaded file.'); }
         return ['name'=>$name,'key'=>$key,'mime'=>$mime,'size'=>$size,'hash'=>$hash];
@@ -31,6 +32,6 @@ final class PrivateDocumentStorage
     public function remove(string $key): void { $path=$this->path($key);if(is_file($path)) unlink($path); }
     public function existsAndVerified(string $key,string $hash): bool
     {
-        $path=$this->path($key);return is_file($path) && !is_link($path) && hash_equals($hash,(string)hash_file('sha256',$path));
+        $path=$this->path($key);return !is_link($this->root) && is_file($path) && !is_link($path) && hash_equals($hash,(string)hash_file('sha256',$path));
     }
 }

@@ -1,6 +1,6 @@
 # AMZSURE.COM — Insurance & AI Sales Platform
 
-**Status:** v0.4.0-alpha / Phase 4. Not a production insurance service.
+**Status:** v0.5.0-rc.1 / Phase 5 staging release candidate. Live operation is blocked.
 
 ## Stack
 
@@ -79,9 +79,18 @@ No real payments, approvals, commissions, loans or funds are processed. Create a
 
 For a local queue worker, run `php bin/console app:marketing:dispatch-demo --limit=100`. It NEVER delivers messages externally. No external LLM is called. Do not use real personal data. See [Phase 4](docs/PHASE-4.md).
 
+## Phase 5 — staging release candidate
+
+- Production-runtime configuration guard (demo/staging only, strong secret, non-root MySQL, HTTPS and exact hostname allowlist).
+- Health /health, readiness /ready, and admin-only /admin/operations dashboard with local queue counts and release gate.
+- Session timeout, request ID, structured request timing logs without request payload/URL, marketplace rate limiting and private storage hardening.
+- php bin/console app:release:preflight --target=demo for local demo readiness, --target=staging for correctly configured staging, and --target=live always blocks.
+- CI includes synthetic HTTP benchmark, encrypted MySQL and private-file backup/restore drill, and staging artifact creation.
+- See [Phase 5](docs/PHASE-5.md), [Plesk runbook](docs/PLESK-STAGING.md), and [UAT release gate](docs/UAT-RELEASE-GATE.md).
+
 ## Production migration
 
-Do not commit credentials, SQLite databases, customer data or generated secrets. Configure encrypted secret management and production environment variables separately. Change DATABASE_URL to a MySQL connection, set APP_ENV=prod, APP_DEBUG=0, and apply migrations to an empty staging database. Test schema and workflows, transfer approved data using a validated export/import process, reconcile row counts, and only switch after UAT, security review and backup. Do not simply point the production app at a development database. See docs/ROADMAP.md and docs/SECURITY-AND-DEPLOYMENT.md.
+Do not commit credentials, SQLite databases, customer data or generated secrets. Configure encrypted secret management and production environment variables separately. For staging copy the settings from .env.production.example without using placeholders, configure non-root MySQL, and use deploy/prepare-staging.sh after a verified backup. Live operation is deliberately disabled. Test schema and workflows, transfer approved data using a validated export/import process, reconcile row counts, and only switch after UAT, security review and backup. Do not simply point the production app at a development database. See docs/ROADMAP.md and docs/SECURITY-AND-DEPLOYMENT.md.
 
 ## Tests
 
