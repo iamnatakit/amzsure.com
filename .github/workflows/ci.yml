@@ -95,7 +95,10 @@ jobs:
           tools: composer:v2
           coverage: none
       - name: Prepare ephemeral staging secret
-        run: printf 'APP_SECRET=%s\n' "$(openssl rand -hex 32)" >> "$GITHUB_ENV"
+        run: |
+          secret=$(openssl rand -hex 32)
+          echo "::add-mask::$secret"
+          printf 'APP_SECRET=%s\n' "$secret" >> "$GITHUB_ENV" 
       - name: Repository hygiene
         run: python3 scripts/repository_hygiene.py
       - name: Install locked production dependencies
@@ -118,17 +121,22 @@ jobs:
           export PHP_CLI_SERVER_WORKERS=4
           setsid php -d upload_max_filesize=6M -d post_max_size=8M -S 127.0.0.1:8080 -t public > "$RUNNER_TEMP/amzsure-http.log" 2>&1 &
           server=$!
-          trap 'kill -- -"$server" 2>/dev/null || true' EXIT
+          trap 'rc=$?; if [ "$rc" -ne 0 ]; then grep -E "http_request|Development Server|Fatal error|Uncaught" "$RUNNER_TEMP/amzsure-http.log" | tail -30 || true; fi; kill -- -"$server" 2>/dev/null || true' EXIT
           for i in $(seq 1 30); do
             if curl -fsS -H 'X-Forwarded-Proto: https' http://127.0.0.1:8080/health >/dev/null; then break; fi
             sleep 1
           done
-          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8080/health)" = 403
-          test "$(curl -s -o /dev/null -w '%{http_code}' -H 'Host: invalid.example.test' -H 'X-Forwarded-Proto: https' http://127.0.0.1:8080/health)" = 421
-          curl -fsS -H 'X-Forwarded-Proto: https' -D evidence/security-headers.txt -o /dev/null http://127.0.0.1:8080/ready
-          grep -qi '^content-security-policy:' evidence/security-headers.txt
-          grep -qi '^strict-transport-security:' evidence/security-headers.txt
-          grep -qi '^x-request-id:' evidence/security-headers.txt
+          direct=$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8080/health)
+          invalid_host=$(curl -s -o /dev/null -w '%{http_code}' -H 'Host: invalid.example.test' -H 'X-Forwarded-Proto: https' http://127.0.0.1:8080/health)
+          echo "Direct HTTP: $direct; invalid host: $invalid_host"
+          test "$direct" = 403
+          test "$invalid_host" = 421
+          ready=$(curl -sS -H 'X-Forwarded-Proto: https' -D evidence/security-headers.txt -o "$RUNNER_TEMP/readiness.json" -w '%{http_code}' http://127.0.0.1:8080/ready)
+          echo "Readiness: $ready"; cat "$RUNNER_TEMP/readiness.json"; echo
+          test "$ready" = 200
+          for header in content-security-policy strict-transport-security x-request-id; do
+            if ! grep -qi "^$header:" evidence/security-headers.txt; then echo "Missing required header: $header"; exit 1; fi
+          done
           python3 scripts/http_benchmark.py --requests 120 --workers 8 --output evidence/benchmark.json
           echo 'TLS-proxy, host and header checks PASS.' > evidence/http-guard.txt
       - name: Encrypted backup and restore drill
