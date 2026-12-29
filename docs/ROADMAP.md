@@ -53,3 +53,6 @@ Real insurer integrations, signed approvals, licensing, PDPA controls, payment s
 
 ## Phase 6 — verified package installation and staging UAT
 - Release candidate v0.6.0-rc.1 with checksum verification, bundled-vendor fresh MySQL staging installation and HTTP UAT rehearsal. Verify exact passing CI run; real Plesk deployment and operator sign-off remain pending. See [Phase 6](PHASE-6.md).
+
+## Phase 7 — local insurance provider sandbox
+- Motor Catalog integration with HORIZON/LUMINA/ATLAS fictional providers, persistent idempotent submission queue, bounded retry, signed event receipt/replay validation and admin reconciliation. External insurer sandbox/production interfaces, real rates and issuance remain pending. See [Phase 7](PHASE-7.md).

@@ -9,6 +9,10 @@ framework:
     router:
         utf8: true
     rate_limiter:
+        sandbox_webhook:
+            policy: sliding_window
+            limit: 120
+            interval: '1 minute'
         public_marketplace:
             policy: sliding_window
             limit: 120

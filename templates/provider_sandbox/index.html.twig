@@ -1,0 +1,25 @@
+{% extends 'base.html.twig' %}
+{% block title %}Provider API Sandbox • AMZSURE{% endblock %}
+{% block body %}
+<main class="content">
+<div class="heading"><div><h1>Insurance API Sandbox</h1><p>Motor insurance · Provider comparison, queue, webhook & reconciliation</p></div><span class="tag">LOCAL SANDBOX</span></div>
+<div class="notice inner">จำลองบริษัทประกันทั้งหมด ไม่เรียก API ภายนอก ไม่ส่งข้อมูลลูกค้า และไม่ออกกรมธรรม์จริง สถานะ Sandbox แยกจาก Sales Order และ Policy</div>
+{% for type,messages in app.flashes %}{% for message in messages %}<div class="{{ type }}">{{ message }}</div>{% endfor %}{% endfor %}
+<div class="heading"><h2>เปรียบเทียบ Motor Catalog</h2><a class="button secondary" href="{{ path('marketplace',{category:'motor'}) }}">Marketplace</a></div>
+<div class="offer-grid">{% for plan in plans %}
+<article class="panel offer"><h3>{{ plan.product.insurer.name }}</h3><p>{{ plan.name }}</p><span class="muted">เบี้ยสาธิตต่อปี</span><strong class="price">฿{{ (plan.premiumSatang/100)|number_format(2) }}</strong><p>ทุน ฿{{ (plan.coverageSatang/100)|number_format(2) }}</p>{% if is_granted('ROLE_AGENT') %}<a class="button secondary" href="{{ path('catalog_quote',{id:plan.id}) }}">สร้างใบเสนอราคา Catalog</a>{% endif %}</article>
+{% else %}<p>ยังไม่มีแผน Sandbox ที่เปิดใช้งาน</p>{% endfor %}</div>
+<div class="forms">
+{% if is_granted('ROLE_AGENT') %}
+<section class="panel"><h2>ส่งงานเข้า Sandbox Queue</h2><p>สร้างใบเสนอราคา Motor Catalog และกดส่งงานจำลองก่อน</p><form method="post" action="{{ path('provider_sandbox_queue') }}"><input type="hidden" name="_token" value="{{ csrf_token('provider_queue') }}"><label for="order_id">Sales Order ที่พร้อม</label><select name="order_id" id="order_id" required>{% for order in eligible %}<option value="{{ order.id }}">DEMO-ORD-{{ order.id }} · {{ order.quotation.plan }}</option>{% endfor %}</select><label for="scenario">Simulation scenario</label><select name="scenario" id="scenario">{% for scenario in scenarios %}<option value="{{ scenario }}">{{ scenario }}</option>{% endfor %}</select><button {% if eligible is empty %}disabled{% endif %}>เพิ่มคำขอ Sandbox</button></form></section>
+{% endif %}
+{% if is_granted('ROLE_ADMIN') %}
+<section class="panel"><h2>Sandbox Operations</h2><p>Dispatch เฉพาะรายการที่ถึงกำหนด จำกัด 3 ครั้งต่อคำขอ</p><form method="post" action="{{ path('provider_sandbox_dispatch') }}"><input type="hidden" name="_token" value="{{ csrf_token('provider_dispatch') }}"><button>Dispatch Queue</button></form><p>Signed webhook: <strong>{{ webhookEnabled ? 'ENABLED' : 'DISABLED — configure secret' }}</strong></p><p class="muted">ถ้า Webhook ไม่มาถึง ให้ใช้ Reconcile เพื่อตรวจสถานะจากตัวจำลอง</p></section>
+{% endif %}
+</div>
+<section class="panel"><h2>Provider Submissions</h2><div class="table-wrap"><table><thead><tr><th>Order / Provider</th><th>Scenario</th><th>Status / Reference</th><th>Attempts / Retry</th><th>Reconciliation</th>{% if is_granted('ROLE_ADMIN') %}<th>Actions</th>{% endif %}</tr></thead><tbody>
+{% for s in submissions %}<tr><td><a href="{{ path('order_detail',{id:s.order.id}) }}">DEMO-ORD-{{ s.order.id }}</a><div>{{ s.providerCode }} · {{ s.planCode }}</div><div>฿{{ (s.premiumSatang/100)|number_format(2) }}</div></td><td>{{ s.scenario }}</td><td><strong>{{ s.status }}</strong><div class="muted">{{ s.providerReference ?? '—' }}</div><div>{{ s.lastCode }}</div></td><td>{{ s.attempts }}/3{% if s.nextAttemptAt %}<div>{{ s.nextAttemptAt|date('Y-m-d H:i:s') }}</div>{% endif %}</td><td>{{ s.reconciliationStatus }}{% if s.reconciledAt %}<div>{{ s.reconciledAt|date('Y-m-d H:i:s') }}</div>{% endif %}</td>{% if is_granted('ROLE_ADMIN') %}<td>{% if s.providerReference %}{% if webhookEnabled %}<form method="post" action="{{ path('provider_sandbox_action',{id:s.id,action:'webhook'}) }}"><input name="_token" type="hidden" value="{{ csrf_token('provider_webhook_'~s.id) }}"><button class="small secondary">Simulate signed webhook</button></form>{% endif %}<form method="post" action="{{ path('provider_sandbox_action',{id:s.id,action:'reconcile'}) }}"><input name="_token" type="hidden" value="{{ csrf_token('provider_reconcile_'~s.id) }}"><button class="small secondary">Reconcile</button></form>{% else %}—{% endif %}</td>{% endif %}</tr>
+{% else %}<tr><td colspan="6">ยังไม่มีคำขอ Sandbox</td></tr>{% endfor %}
+</tbody></table></div></section>
+</main>
+{% endblock %}

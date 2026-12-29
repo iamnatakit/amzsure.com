@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """HTTP UAT of extracted demo release on isolated loopback staging only."""
-import argparse, http.client, json, pathlib, re
+import argparse, hashlib, hmac, http.client, json, os, pathlib, re, time
 from html.parser import HTMLParser
 from http.cookies import SimpleCookie
 from urllib.parse import urlencode
@@ -29,15 +29,16 @@ class Forms(HTMLParser):
 class Browser:
     def __init__(self,port):
         self.port=port; self.cookies={}
-    def request(self,path,data=None,tls=True,host=None):
+    def request(self,path,data=None,tls=True,host=None,raw=None,extra_headers=None):
         headers={"Connection":"close"}
         if tls: headers["X-Forwarded-Proto"]="https"
         if host: headers["Host"]=host
         if self.cookies: headers["Cookie"]="; ".join(k+"="+v for k,v in self.cookies.items())
         if data is not None: headers["Content-Type"]="application/x-www-form-urlencoded"
+        if extra_headers: headers.update(extra_headers)
         connection=http.client.HTTPConnection("127.0.0.1",self.port,timeout=15)
         try:
-            connection.request("POST" if data is not None else "GET",path,headers=headers,body=urlencode(data) if data is not None else None)
+            connection.request("POST" if data is not None or raw is not None else "GET",path,headers=headers,body=raw if raw is not None else (urlencode(data) if data is not None else None))
             response=connection.getresponse()
             for k,v in response.getheaders():
                 if k.lower()=="set-cookie":
@@ -128,6 +129,54 @@ try:
     check("demo_quote_persisted","DEMO_SUBMITTED" in portal and "DEMO_PENDING" in portal)
     for path in ["/portal/crm","/portal/orders","/portal/service","/portal/agents","/portal/finance","/portal/learning","/portal/marketing","/portal/privacy","/portal/ai"]:
         get(agent,path,"agent:"+path)
+    sandbox,_=get(agent,"/portal/provider-sandbox","sandbox_workspace")
+    check("sandbox_three_providers",all(x in sandbox for x in ["Horizon Demo","Lumina Demo","Atlas Demo"]))
+    active="sandbox_catalog_link"
+    link=re.search(r'href="(/portal/catalog-quote/\d+)"',sandbox).group(1)
+    page,_=get(agent,link,"sandbox_catalog_quote")
+    fields=Forms(page).at("")
+    _,h=post(agent,link,fields,"sandbox_create_catalog_quote")
+    quote_path=h.get("location","")
+    check("sandbox_quote_path",bool(re.fullmatch(r"/portal/quotation/\d+",quote_path)))
+    page,_=get(agent,quote_path,"sandbox_quote_detail")
+    active="sandbox_submit_form"
+    form=next(f for f in Forms(page).forms if re.fullmatch(r"/portal/quotes/\d+/submit",f["action"]))
+    post(agent,form["action"],form["fields"],"sandbox_create_sales_order")
+    page,_=get(agent,"/portal/provider-sandbox","sandbox_queue_form")
+    fields=Forms(page).at("/portal/provider-sandbox/queue")
+    fields.update(scenario="SUCCESS")
+    post(agent,"/portal/provider-sandbox/queue",fields,"sandbox_queue")
+    post(agent,"/portal/provider-sandbox/queue",fields,"sandbox_queue_idempotent")
+    page,_=get(admin,"/portal/provider-sandbox","sandbox_admin_workspace")
+    fields=Forms(page).at("/admin/provider-sandbox/dispatch")
+    post(admin,"/admin/provider-sandbox/dispatch",fields,"sandbox_dispatch")
+    page,_=get(agent,"/portal/provider-sandbox","sandbox_dispatch_reload")
+    check("sandbox_awaiting_webhook","AWAITING_WEBHOOK" in page)
+    active="sandbox_reference"
+    ref=re.search(r"SBOX-[A-F0-9]{32}",page).group()
+    provider=re.search(r"(HORIZON|LUMINA|ATLAS) · (?:HORIZON|LUMINA|ATLAS)-MOTOR-V1",page).group(1)
+    check("sandbox_one_reference",page.count(ref)==1)
+    other_page,_=get(other,"/portal/provider-sandbox","sandbox_other_workspace")
+    check("sandbox_owner_isolation",ref not in other_page)
+    post(agent,"/admin/provider-sandbox/dispatch",{},"sandbox_agent_dispatch_denied",403)
+    payload=json.dumps({"event_id":"EVT-"+hashlib.sha256((ref+":ACCEPTED").encode()).hexdigest()[:32].upper(),"provider":provider,"reference":ref,"status":"ACCEPTED"},separators=(",",":"))
+    ts=str(int(time.time()))
+    secret=os.environ["APP_SANDBOX_WEBHOOK_SECRET"]
+    signature=hmac.new(secret.encode(),(ts+"."+payload).encode(),hashlib.sha256).hexdigest()
+    http_headers={"Content-Type":"application/json","X-Sandbox-Timestamp":ts,"X-Sandbox-Signature":"0"*64}
+    status,_,_=b.request("/webhooks/sandbox/insurance",raw=payload,extra_headers=http_headers)
+    check("sandbox_bad_signature_denied",status==401)
+    http_headers["X-Sandbox-Signature"]=signature
+    status,response,_=b.request("/webhooks/sandbox/insurance",raw=payload,extra_headers=http_headers)
+    check("sandbox_signed_webhook",status==200 and json.loads(response)["status"]=="APPLIED")
+    status,response,_=b.request("/webhooks/sandbox/insurance",raw=payload,extra_headers=http_headers)
+    check("sandbox_webhook_replay",status==200 and json.loads(response)["status"]=="DUPLICATE")
+    page,_=get(admin,"/portal/provider-sandbox","sandbox_admin_reload")
+    active="sandbox_reconcile_form"
+    form=next(f for f in Forms(page).forms if re.fullmatch(r"/admin/provider-sandbox/\d+/reconcile",f["action"]))
+    post(admin,form["action"],form["fields"],"sandbox_reconcile")
+    page,_=get(agent,"/portal/provider-sandbox","sandbox_final_reload")
+    check("sandbox_accepted_match","ACCEPTED" in page and "MATCH" in page)
 except Exception:
     if not results or results[-1]["status"]!="FAIL":
         results.append({"id":active,"status":"FAIL"})

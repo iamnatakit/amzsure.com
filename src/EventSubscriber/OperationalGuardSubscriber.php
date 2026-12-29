@@ -12,7 +12,7 @@ use Symfony\Component\RateLimiter\RateLimiterFactory;
 
 final class OperationalGuardSubscriber implements EventSubscriberInterface
 {
-    public function __construct(private DeploymentSettings $settings,#[Autowire(service:'limiter.public_marketplace')] private RateLimiterFactory $limiter){}
+    public function __construct(private DeploymentSettings $settings,#[Autowire(service:'limiter.public_marketplace')] private RateLimiterFactory $limiter,#[Autowire(service:'limiter.sandbox_webhook')] private RateLimiterFactory $webhookLimiter){}
     public static function getSubscribedEvents(): array {return [KernelEvents::REQUEST=>['guard',120],KernelEvents::RESPONSE=>['response',-100]];}
     public function guard(RequestEvent $event): void
     {
@@ -26,6 +26,11 @@ final class OperationalGuardSubscriber implements EventSubscriberInterface
         if($this->settings->maintenance&&$r->getPathInfo()!=='/health'){$event->setResponse(new JsonResponse(['status'=>'maintenance'],503,['Retry-After'=>'300']));return;}
         $size=$r->headers->get('Content-Length');
         if($size!==null && (!ctype_digit($size)||(int)$size>6291456)){$event->setResponse(new JsonResponse(['status'=>'request_too_large'],413));return;}
+        if($this->settings->environment==='prod'&&$r->getPathInfo()==='/webhooks/sandbox/insurance'){
+            if($size!==null&&(int)$size>4096){$event->setResponse(new JsonResponse(['status'=>'request_too_large'],413));return;}
+            $l=$this->webhookLimiter->create(hash('sha256',(string)$r->getClientIp()))->consume(1);
+            if(!$l->isAccepted()){$event->setResponse(new JsonResponse(['status'=>'rate_limited'],429,['Retry-After'=>(string)max(1,$l->getRetryAfter()->getTimestamp()-time())]));return;}
+        }
         if($this->settings->environment==='prod'&&preg_match('#^/marketplace(?:/|$)#',$r->getPathInfo())){
             $l=$this->limiter->create(hash('sha256',(string)$r->getClientIp()))->consume(1);
             if(!$l->isAccepted()){$event->setResponse(new JsonResponse(['status'=>'rate_limited'],429,['Retry-After'=>(string)max(1,$l->getRetryAfter()->getTimestamp()-time())]));}

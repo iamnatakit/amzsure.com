@@ -5,7 +5,7 @@ use Doctrine\DBAL\Connection;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 final class ReadinessChecker
 {
-    public const LAST_MIGRATION='DoctrineMigrations\\Version20261229040000';
+    public const LAST_MIGRATION='DoctrineMigrations\\Version20261229070000';
     public function __construct(private Connection $db,private DeploymentSettings $settings,#[Autowire('%kernel.project_dir%/var')] private string $var){}
     public function checks(): array
     {
