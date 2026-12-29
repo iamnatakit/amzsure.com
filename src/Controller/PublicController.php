@@ -9,5 +9,5 @@ final class PublicController extends AbstractController
     #[Route('/', name: 'home', methods: ['GET'])]
     public function home(): Response { return $this->render('home.html.twig'); }
     #[Route('/health', name: 'health', methods: ['GET'])]
-    public function health(): Response { return $this->json(['status'=>'ok','version'=>'0.2.0-alpha']); }
+    public function health(): Response { return $this->json(['status'=>'ok','version'=>'0.3.0-alpha']); }
 }

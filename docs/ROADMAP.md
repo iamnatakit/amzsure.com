@@ -24,16 +24,16 @@ This is a proposed scope, not a claim of implementation parity with any existing
 - 30 Insurance API Gateway (demo adapter implemented; real providers pending)
 
 ## Agents, finance / Phase 3
-- 12 Payment Management (pending)
-- 13 Installment Management (pending)
-- 15 Agent Recruitment (pending)
-- 16 Team Management (pending)
-- 17 Commission Management (pending)
-- 18 Referral Management (pending; requires verified authorization and compensation plan)
-- 19 Wallet Management (pending)
-- 20 Promotion Management (pending)
-- 31 Business Analytics (pending)
-- 32 Accounting & Finance (pending)
+- 12 Payment Management (admin-only simulated collection and receipt adapter)
+- 13 Installment Management (1–12 fictional installments; no lending)
+- 15 Agent Recruitment (internal demo application & review; no automated licensing/account issuance)
+- 16 Team Management (team roster and profile assignment)
+- 17 Commission Management (single-level demo rate snapshot; credit once after full payment)
+- 18 Referral Management (non-remunerated internal attribution; real incentive arrangements not implemented)
+- 19 Wallet Management (demo ledger balance, simulated payout requests and approval)
+- 20 Promotion Management (time-limited demo discount snapshots)
+- 31 Business Analytics (owner-scoped demo financial and network KPIs)
+- 32 Accounting & Finance (demo double-entry event journal, reconciliation and CSV; not full statutory accounting)
 
 ## AI and marketing / Phase 4
 - 21 Learning Management (pending)

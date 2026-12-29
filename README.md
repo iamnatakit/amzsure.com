@@ -1,6 +1,6 @@
 # AMZSURE.COM — Insurance & AI Sales Platform
 
-**Status:** v0.2.0-alpha / Phase 2. Not a production insurance service.
+**Status:** v0.3.0-alpha / Phase 3. Not a production insurance service.
 
 ## Stack
 
@@ -58,6 +58,16 @@ The premium calculator uses fictional plans and rates. Nothing is sent to an ins
 - /portal/service — simulated policies, renewal queue and claims.
 
 All insurance prices, coverage, providers and outcomes are fictional. See [Phase 2](docs/PHASE-2.md) for scope and limitations.
+
+## Phase 3 agent and financial demonstration
+
+- /portal/agents — profile, team roster for managers and internal recruitment/referral tracking.
+- /admin/network — team creation, profile assignment, simulated recruitment review.
+- /admin/promotions — time-limited fictional discounts.
+- /portal/finance — schedules (single installment or 2–12 installments), admin-only simulated receipt, commission/wallet, payout request, journal and business metrics.
+- /portal/finance/ledger.csv — owner-scoped, downloadable double-entry demo journal.
+
+No real payments, approvals, commissions, loans or funds are processed. Create an active agent account in the admin console and a profile in /admin/network before creating a demo payment schedule for an accepted demo order. Read [Phase 3](docs/PHASE-3.md) before testing.
 
 ## Production migration
 
