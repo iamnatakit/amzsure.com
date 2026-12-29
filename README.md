@@ -1,6 +1,6 @@
 # AMZSURE.COM — Insurance & AI Sales Platform
 
-**Status:** v0.3.0-alpha / Phase 3. Not a production insurance service.
+**Status:** v0.4.0-alpha / Phase 4. Not a production insurance service.
 
 ## Stack
 
@@ -68,6 +68,16 @@ All insurance prices, coverage, providers and outcomes are fictional. See [Phase
 - /portal/finance/ledger.csv — owner-scoped, downloadable double-entry demo journal.
 
 No real payments, approvals, commissions, loans or funds are processed. Create an active agent account in the admin console and a profile in /admin/network before creating a demo payment schedule for an accepted demo order. Read [Phase 3](docs/PHASE-3.md) before testing.
+
+## Phase 4 academy, marketing, AI and compliance demonstration
+
+- /portal/learning — courses, lessons, progress, seminar registration.
+- /admin/learning — publish courses, add lessons before publication, schedule seminars, simulate check-in.
+- /portal/marketing — templates, approved campaigns, scheduled demo queue, inbound inbox; admin may process due demo messages.
+- /portal/privacy — per-channel consent, global DNC, consent history and requests.
+- /portal/ai — deterministic insurance specialist routing, token heuristic, zero actual provider cost, lead qualification with human review.
+
+For a local queue worker, run `php bin/console app:marketing:dispatch-demo --limit=100`. It NEVER delivers messages externally. No external LLM is called. Do not use real personal data. See [Phase 4](docs/PHASE-4.md).
 
 ## Production migration
 

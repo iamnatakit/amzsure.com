@@ -36,15 +36,15 @@ This is a proposed scope, not a claim of implementation parity with any existing
 - 32 Accounting & Finance (demo double-entry event journal, reconciliation and CSV; not full statutory accounting)
 
 ## AI and marketing / Phase 4
-- 21 Learning Management (pending)
-- 22 Seminar Management (pending)
-- 23 Marketing Automation (pending)
-- 24 Email Marketing (pending)
-- 25 AI Insurance Assistant (pending)
-- 26 AI Lead Qualification (pending)
-- 27 AI Multi-Agent Routing (pending)
-- 28 Omnichannel Communication (pending)
-- 34 PDPA & Compliance (pending)
+- 21 Learning Management (demo course, lessons, enrollment and completion tracking)
+- 22 Seminar Management (demo schedule, capacity, registration and admin check-in)
+- 23 Marketing Automation (approved template campaigns, triggers, delay queue and local dispatcher)
+- 24 Email Marketing (consent-gated demo queue, welcome and inbound autoresponder; no actual mail)
+- 25 AI Insurance Assistant (local canned specialist responses; LLM integration pending)
+- 26 AI Lead Qualification (rule-based activity readiness score and human review)
+- 27 AI Multi-Agent Routing (deterministic intent/complexity routing, tier and token heuristic; no model calls)
+- 28 Omnichannel Communication (unified synthetic email/LINE/Messenger/webchat/SMS inbox and queue; provider integrations pending)
+- 34 PDPA & Compliance (demo consent/DNC gate, notice history and request register; legal and production privacy review pending)
 
 ## Deployment gate / Phase 5
 Real insurer integrations, signed approvals, licensing, PDPA controls, payment security, independent security review, full UAT, backups, restore drills, MySQL staging verification and monitored deployment are mandatory before real transactions. Neither roadmap completion nor demo functionality alone authorizes production.
