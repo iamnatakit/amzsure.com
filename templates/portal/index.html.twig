@@ -1,6 +1,6 @@
 {% extends 'base.html.twig' %}
 {% block body %}
-<main class="content"><div class="heading"><div><h1>สวัสดี {{ app.user.name }}</h1><p>Agent Workspace — SQLite / Doctrine</p></div><span class="tag">DEMO</span></div>
+<main class="content"><div class="heading"><div><h1>สวัสดี {{ app.user.name }}</h1><p>Agent Workspace — Doctrine</p></div><span class="tag">DEMO</span></div>
 {% for type,messages in app.flashes %}{% for message in messages %}<div class="{{ type }}">{{ message }}</div>{% endfor %}{% endfor %}
 <div class="cards"><article><span>ลูกค้า (ล่าสุด)</span><strong>{{ customers|length }}</strong></article><article><span>ใบเสนอราคา (ล่าสุด)</span><strong>{{ quotes|length }}</strong></article><article><span>ส่งงานจำลอง (ล่าสุด)</span><strong>{{ policies|length }}</strong></article></div>
 {% if is_granted('ROLE_AGENT') %}
