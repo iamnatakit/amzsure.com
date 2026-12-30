@@ -1,6 +1,6 @@
 # AMZSURE.COM — Insurance & AI Sales Platform
 
-**Status:** v0.8.0-rc.2 / Phase 8.2 opt-in TOTP MFA. Live operation is blocked.
+**Status:** v0.8.0-rc.3 / Phase 8.3 MFA recovery. Live operation is blocked.
 
 ## Stack
 
@@ -125,4 +125,8 @@ Authenticated password change at `/portal/security`, current-password check, CSR
 
 ## Phase 8.2 — TOTP MFA
 
-See [Phase 8.2](docs/PHASE-8.2.md). Local authenticator enrollment and login challenge; no SMS, external QR service or Python runtime. Synthetic staging only, recovery not implemented.
+See [Phase 8.2](docs/PHASE-8.2.md). Local authenticator enrollment and login challenge; no SMS, external QR service or Python runtime. Synthetic staging only; recovery codes now addressed in Phase 8.3.
+
+## Phase 8.3 — recovery codes
+
+See [Phase 8.3](docs/PHASE-8.3.md). Password + single-use recovery code permits restricted authenticator replacement, not business access. No recovery without a remaining factor; live blocked.

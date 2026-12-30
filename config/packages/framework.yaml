@@ -9,6 +9,10 @@ framework:
     router:
         utf8: true
     rate_limiter:
+        mfa_recovery_codes:
+            policy: sliding_window
+            limit: 5
+            interval: '15 minutes'
         mfa_setup:
             policy: sliding_window
             limit: 5

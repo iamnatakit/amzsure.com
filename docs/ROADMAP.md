@@ -66,3 +66,6 @@ Real insurer integrations, signed approvals, licensing, PDPA controls, payment s
 
 ## Phase 8.2 — TOTP MFA
 - Opt-in enrollment and login challenge, encrypted per-account TOTP key, replay counter, session gate and audit. Mandatory enrollment and supervised recovery remain pending. See [Phase 8.2](PHASE-8.2.md).
+
+## Phase 8.3 — account recovery
+- Hashed single-use recovery codes, one-time issuance, restricted session to replace authenticator; revokes previous secrets and codes on completion. Enforced MFA, independent review, lost-all-factors recovery and external notifications remain pending. See [Phase 8.3](PHASE-8.3.md).

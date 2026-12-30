@@ -1,0 +1,10 @@
+{% extends 'base.html.twig' %}
+{% block title %}จัดการรหัสกู้คืน • AMZSURE{% endblock %}
+{% block body %}<main class="login"><h1>จัดการรหัสกู้คืน MFA</h1>
+<p>รหัสที่เหลือ: {{ remaining }} / 10</p><p>การสร้างชุดใหม่จะยกเลิกชุดเดิมทั้งหมด และให้เข้าสู่ระบบใหม่</p>
+{% if error is defined %}<div class="error" role="alert">{{ error }}</div>{% endif %}
+<form method="post" action="{{ path('mfa_codes') }}"><input type="hidden" name="_token" value="{{ csrf_token('mfa_codes') }}">
+<label for="current_password">รหัสผ่านปัจจุบัน</label><input type="password" id="current_password" name="current_password" autocomplete="current-password" required>
+<label for="code">OTP รอบใหม่ 6 หลัก</label><input id="code" name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required>
+<button>สร้างรหัสกู้คืนชุดใหม่</button></form><a href="{{ path('mfa_setup') }}">กลับ MFA</a>
+</main>{% endblock %}

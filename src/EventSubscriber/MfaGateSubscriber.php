@@ -23,7 +23,7 @@ final class MfaGateSubscriber implements EventSubscriberInterface
         $request=$event->getRequest();
         if(!$request->hasSession())return;
         $s=$request->getSession();
-        $s->remove(MfaSession::VERIFIED);$s->remove(MfaSession::SETUP);
+        $s->remove(MfaSession::VERIFIED);$s->remove(MfaSession::SETUP);$s->remove(MfaSession::RECOVERY);
         $s->set(MfaSession::LOGIN_AT,time());
     }
     public function gate(RequestEvent $event): void
@@ -39,6 +39,10 @@ final class MfaGateSubscriber implements EventSubscriberInterface
             $this->tokens->setToken(null);$event->setResponse(new RedirectResponse($this->urls->generate('app_login'),303,['Cache-Control'=>'no-store, private']));return;
         }
         $s=$r->getSession();
+        if(MfaSession::recovering($s,$actor)){
+            if($route==='mfa_recover')return;
+            $event->setResponse(new RedirectResponse($this->urls->generate('mfa_recover'),303,['Cache-Control'=>'no-store, private']));return;
+        }
         if(MfaSession::verified($s,$actor))return;
         if(!MfaSession::pending($s)){
             $this->tokens->setToken(null);$s->invalidate();

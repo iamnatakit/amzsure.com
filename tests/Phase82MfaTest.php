@@ -50,7 +50,8 @@ final class Phase82MfaTest extends WebTestCase
         self::assertNotNull($secret);self::assertSame(Totp::base32($secret),$page->filter('#mfa-secret')->text());
         $step=intdiv(time(),30);
         $client->submit($page->selectButton('เปิดใช้งาน MFA')->form(['code'=>Totp::code($secret,$step)]));
-        self::assertResponseRedirects('/login',303);
+        self::assertResponseIsSuccessful();
+        self::assertCount(10,$client->getCrawler()->filter('#recovery-codes li code'));
         $em=self::getContainer()->get(EntityManagerInterface::class);$em->clear();
         $fresh=$em->find(Account::class,$id);self::assertTrue($fresh->mfaEnabled());self::assertNotSame($secret,$fresh->getMfaSecret());
         $page=$client->request('GET','/login');

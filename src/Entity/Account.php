@@ -31,6 +31,9 @@ class Account implements UserInterface, PasswordAuthenticatedUserInterface, Equa
     private ?string $mfaSecret = null;
     #[ORM\Column(name: 'mfa_last_step', nullable: true)]
     private ?int $mfaLastStep = null;
+    #[ORM\Column(name: 'mfa_recovery_hashes', type: 'text', nullable: true)]
+    private ?string $mfaRecoveryHashes = null;
+    public function getMfaRecoveryHashes(): ?string {return $this->mfaRecoveryHashes;}
     public function mfaEnabled(): bool {return $this->mfaSecret!==null;}
     public function getMfaSecret(): ?string {return $this->mfaSecret;}
 
