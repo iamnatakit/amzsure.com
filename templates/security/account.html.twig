@@ -1,0 +1,14 @@
+{% extends 'base.html.twig' %}
+{% block title %}ความปลอดภัยบัญชี • AMZSURE{% endblock %}
+{% block body %}
+<main class="login"><h1>ความปลอดภัยบัญชี</h1>
+<p>เปลี่ยนรหัสผ่านของบัญชีตนเอง ระบบจะให้เข้าสู่ระบบใหม่ทุกอุปกรณ์</p>
+{% if error is defined %}<div class="error" role="alert">{{ error }}</div>{% endif %}
+<form method="post" action="{{ path('account_security') }}">
+<input type="hidden" name="_token" value="{{ csrf_token('account_password_change') }}">
+<label for="current_password">รหัสผ่านปัจจุบัน</label><input id="current_password" name="current_password" type="password" autocomplete="current-password" required>
+<label for="new_password">รหัสผ่านใหม่ (อย่างน้อย 12 ตัวอักษร ไม่เกิน 72 ไบต์)</label><input id="new_password" name="new_password" type="password" autocomplete="new-password" minlength="12" maxlength="72" required>
+<label for="confirm_password">ยืนยันรหัสผ่านใหม่</label><input id="confirm_password" name="confirm_password" type="password" autocomplete="new-password" minlength="12" maxlength="72" required>
+<button>เปลี่ยนรหัสผ่าน</button></form>
+<a href="{{ path('portal') }}">กลับ Portal</a></main>
+{% endblock %}

@@ -60,3 +60,6 @@ Real insurer integrations, signed approvals, licensing, PDPA controls, payment s
 ## Approved extension — M39 Corporate Insurance Management (increment 1)
 - Four catalog segments: personal life, personal non-life, corporate life, corporate non-life. Explicit Keyman and corporate property demo plans, corporate overview, admin catalog and CRM categories; legacy ambiguous health/business categories remain accessible but unclassified. See [M39](M39-CORPORATE-INSURANCE.md).
 - Corporate account profiles, risk surveys, employee census, specialist workflows, approved real product data, insurer authorization, underwriting and live issuance remain future. IDs M37/M38 and other proposed extensions are not included in this increment.
+
+## Phase 8 — account security increment 1
+- Self-service password rotation, rate limit, audit, session invalidation and consistent new-password bounds. See [Phase 8](PHASE-8.md). MFA, account recovery, privileged separation of duties, production monitoring and independent review remain outstanding.

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """HTTP UAT of extracted demo release on isolated loopback staging only."""
-import argparse, hashlib, hmac, http.client, json, os, pathlib, re, time
+import argparse, hashlib, hmac, http.client, json, os, pathlib, re, secrets, time
 from html.parser import HTMLParser
 from http.cookies import SimpleCookie
 from urllib.parse import urlencode
@@ -76,16 +76,17 @@ def post(browser,path,fields,label,expected=302):
     if status!=expected: print(f"{label}: expected HTTP {expected}, actual {status}",flush=True)
     check(label,status==expected)
     return body,headers
-def login(role):
+def login(role,label=None):
     global active
+    label=label or role
     b=Browser(a.port)
-    body,_=get(b,"/login",role+"_login_form")
-    active=role+"_login_token"
+    body,_=get(b,"/login",label+"_login_form")
+    active=label+"_login_token"
     fields=Forms(body).at("")
     fields.update(_username="uat-"+role+"@example.test",_password=credentials[role])
-    post(b,"/login",fields,role+"_login")
-    portal,_=get(b,"/portal",role+"_portal")
-    check(role+"_identity","UAT "+role.capitalize() in portal)
+    post(b,"/login",fields,label+"_login")
+    portal,_=get(b,"/portal",label+"_portal")
+    check(label+"_identity","UAT "+role.capitalize() in portal)
     return b,portal
 try:
     b=Browser(a.port)
@@ -179,6 +180,27 @@ try:
     post(admin,form["action"],form["fields"],"sandbox_reconcile")
     page,_=get(agent,"/portal/provider-sandbox","sandbox_final_reload")
     check("sandbox_accepted_match","ACCEPTED" in page and "MATCH" in page)
+    # Rotate the isolated viewer password last, after all existing business checks.
+    second_viewer,_=login("viewer","password_change_second_viewer")
+    page,h=get(viewer,"/portal/security","password_change_form")
+    check("password_change_no_store","no-store" in h.get("cache-control",""))
+    post(viewer,"/portal/security",{},"password_change_csrf_denied",403)
+    fields=Forms(page).at("/portal/security")
+    new_password=secrets.token_hex(24)
+    fields.update(current_password="wrong-password",new_password=new_password,confirm_password=new_password)
+    post(viewer,"/portal/security",fields,"password_change_wrong_current",422)
+    fields.update(current_password=credentials["viewer"])
+    post(viewer,"/portal/security",fields,"password_change_success")
+    get(viewer,"/portal","password_change_current_session_revoked",302)
+    get(second_viewer,"/portal","password_change_other_session_revoked",302)
+    old=Browser(a.port)
+    page,_=get(old,"/login","password_change_old_login_form")
+    old_fields=Forms(page).at("")
+    old_fields.update(_username="uat-viewer@example.test",_password=credentials["viewer"])
+    post(old,"/login",old_fields,"password_change_old_login_rejected")
+    get(old,"/portal","password_change_old_password_denied",302)
+    credentials["viewer"]=new_password
+    login("viewer","password_change_new_password")
 except Exception as exc:
     # Report exception type only: no raw payload, cookies, credentials or trace.
     print(f'{active}: exception_type={type(exc).__name__}',flush=True)

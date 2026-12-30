@@ -171,11 +171,11 @@ jobs:
           git archive HEAD | tar -x -C "$RUNNER_TEMP/amzsure-release"
           cp -a vendor "$RUNNER_TEMP/amzsure-release/vendor"
           rm -rf "$RUNNER_TEMP/amzsure-release/.github" "$RUNNER_TEMP/amzsure-release/tests" "$RUNNER_TEMP/amzsure-release/.env.test" "$RUNNER_TEMP/amzsure-release/phpunit.xml.dist"
-          tar -czf dist/amzsure-v0.7.0-rc.1.tar.gz -C "$RUNNER_TEMP/amzsure-release" .
-          (cd dist; sha256sum amzsure-v0.7.0-rc.1.tar.gz > amzsure-v0.7.0-rc.1.tar.gz.sha256)
+          tar -czf dist/amzsure-v0.8.0-rc.1.tar.gz -C "$RUNNER_TEMP/amzsure-release" .
+          (cd dist; sha256sum amzsure-v0.8.0-rc.1.tar.gz > amzsure-v0.8.0-rc.1.tar.gz.sha256)
       - uses: actions/upload-artifact@v4
         with:
-          name: amzsure-staging-phase7
+          name: amzsure-staging-phase8
           path: |
             dist/
             evidence/
@@ -212,20 +212,20 @@ jobs:
           coverage: none
       - uses: actions/download-artifact@v4
         with:
-          name: amzsure-staging-phase7
-          path: ${{ runner.temp }}/phase7-artifact
+          name: amzsure-staging-phase8
+          path: ${{ runner.temp }}/phase8-artifact
       - name: Verify and unpack exact release artifact
         run: |
-          mkdir -p "$RUNNER_TEMP/phase7-evidence"
-          package="$RUNNER_TEMP/phase7-artifact/dist/amzsure-v0.7.0-rc.1.tar.gz"
+          mkdir -p "$RUNNER_TEMP/phase8-evidence"
+          package="$RUNNER_TEMP/phase8-artifact/dist/amzsure-v0.8.0-rc.1.tar.gz"
           python3 deploy/unpack-release.py "$package" "$package.sha256" "$RUNNER_TEMP/amzsure-uat"
-          cp "$package.sha256" "$RUNNER_TEMP/phase7-evidence/"
-          echo "PASS: checksum and safe extraction" > "$RUNNER_TEMP/phase7-evidence/package-verification.txt"
+          cp "$package.sha256" "$RUNNER_TEMP/phase8-evidence/"
+          echo "PASS: checksum and safe extraction" > "$RUNNER_TEMP/phase8-evidence/package-verification.txt"
           # Exercise negative checks without modifying the original archive.
           printf 'bad checksum\n' > "$RUNNER_TEMP/invalid.sha256"
           if python3 deploy/unpack-release.py "$package" "$RUNNER_TEMP/invalid.sha256" "$RUNNER_TEMP/invalid-release"; then exit 1; fi
           if python3 deploy/unpack-release.py "$package" "$package.sha256" "$RUNNER_TEMP/amzsure-uat"; then exit 1; fi
-          echo "PASS: invalid checksum and existing target rejected" >> "$RUNNER_TEMP/phase7-evidence/package-verification.txt"
+          echo "PASS: invalid checksum and existing target rejected" >> "$RUNNER_TEMP/phase8-evidence/package-verification.txt"
       - name: Fresh installation using bundled vendor
         run: |
           secret=$(openssl rand -hex 32)
@@ -235,9 +235,9 @@ jobs:
           cd "$RUNNER_TEMP/amzsure-uat"
           MIGRATION_BACKUP_CONFIRMED=YES bash deploy/prepare-staging.sh --bundled-vendor
           php bin/console app:seed-demo-catalog
-          php bin/console app:release:preflight --target=staging | tee "$RUNNER_TEMP/phase7-evidence/preflight.json"
-          if php bin/console app:release:preflight --target=live > "$RUNNER_TEMP/phase7-evidence/live-gate.json"; then exit 1; fi
-          echo "PASS: fresh install, schema validation and catalog initialization" > "$RUNNER_TEMP/phase7-evidence/install.txt"
+          php bin/console app:release:preflight --target=staging | tee "$RUNNER_TEMP/phase8-evidence/preflight.json"
+          if php bin/console app:release:preflight --target=live > "$RUNNER_TEMP/phase8-evidence/live-gate.json"; then exit 1; fi
+          echo "PASS: fresh install, schema validation and catalog initialization" > "$RUNNER_TEMP/phase8-evidence/install.txt"
       - name: Provision ephemeral users and exercise installed site
         run: |
           cd "$RUNNER_TEMP/amzsure-uat"
@@ -247,23 +247,23 @@ jobs:
           trap 'rm -f "$credentials" .env.local' EXIT
           php bin/console app:staging:provision-uat --credentials-file="$credentials" --confirm=STAGING_SYNTHETIC
           if php bin/console app:staging:provision-uat --credentials-file="$credentials" --confirm=STAGING_SYNTHETIC; then exit 1; fi
-          echo "PASS: synthetic UAT provision; duplicate provision blocked" >> "$RUNNER_TEMP/phase7-evidence/install.txt"
+          echo "PASS: synthetic UAT provision; duplicate provision blocked" >> "$RUNNER_TEMP/phase8-evidence/install.txt"
           sandbox_secret=$(openssl rand -hex 32)
           echo "::add-mask::$sandbox_secret"
           export APP_SANDBOX_WEBHOOK_SECRET="$sandbox_secret"
           printf 'APP_ENV=prod\nAPP_DEBUG=0\nAPP_MODE=demo\nAPP_DEPLOYMENT=staging\nAPP_ALLOWED_HOSTS=%s\nAPP_TRUSTED_PROXIES=%s\nAPP_MAINTENANCE=0\nAPP_SECRET=%s\nDATABASE_URL="%s"\n' "$APP_ALLOWED_HOSTS" "$APP_TRUSTED_PROXIES" "$APP_SECRET" "$DATABASE_URL" > .env.local
           printf 'APP_SANDBOX_WEBHOOK_SECRET=%s\n' "$APP_SANDBOX_WEBHOOK_SECRET" >> .env.local
-          setsid php -d variables_order=EGPCS -d upload_max_filesize=6M -d post_max_size=8M -S 127.0.0.1:8080 -t public > "$RUNNER_TEMP/phase7-http.log" 2>&1 &
+          setsid php -d variables_order=EGPCS -d upload_max_filesize=6M -d post_max_size=8M -S 127.0.0.1:8080 -t public > "$RUNNER_TEMP/phase8-http.log" 2>&1 &
           server=$!
-          trap 'rc=$?; if [ "$rc" -ne 0 ]; then grep -E "Fatal error|Uncaught|critical|exception|http_request" "$RUNNER_TEMP/phase7-http.log" | tail -40 || true; if kill -0 "$server" 2>/dev/null; then echo "PHP server still running"; ps -o pid,ppid,stat,rss,comm -p "$server" || true; else wait "$server" || echo "PHP server exit=$?"; fi; if [ -r /sys/fs/cgroup/memory.events ]; then cat /sys/fs/cgroup/memory.events; fi; fi; kill -- -"$server" 2>/dev/null || true; rm -f "$credentials" .env.local' EXIT
+          trap 'rc=$?; if [ "$rc" -ne 0 ]; then grep -E "Fatal error|Uncaught|critical|exception|http_request" "$RUNNER_TEMP/phase8-http.log" | tail -40 || true; if kill -0 "$server" 2>/dev/null; then echo "PHP server still running"; ps -o pid,ppid,stat,rss,comm -p "$server" || true; else wait "$server" || echo "PHP server exit=$?"; fi; if [ -r /sys/fs/cgroup/memory.events ]; then cat /sys/fs/cgroup/memory.events; fi; fi; kill -- -"$server" 2>/dev/null || true; rm -f "$credentials" .env.local' EXIT
           for i in $(seq 1 30); do
             if curl -fsS -H 'X-Forwarded-Proto: https' http://127.0.0.1:8080/ready >/dev/null; then break; fi
             sleep 1
           done
-          python3 scripts/packaged_uat.py --credentials "$credentials" --output "$RUNNER_TEMP/phase7-evidence/uat.json"
+          python3 scripts/packaged_uat.py --credentials "$credentials" --output "$RUNNER_TEMP/phase8-evidence/uat.json"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: amzsure-phase7-uat-evidence
-          path: ${{ runner.temp }}/phase7-evidence/
+          name: amzsure-phase8-uat-evidence
+          path: ${{ runner.temp }}/phase8-evidence/
           retention-days: 30
