@@ -1,0 +1,27 @@
+{% extends 'base.html.twig' %}
+{% block title %}ตั้งค่า MFA • AMZSURE{% endblock %}
+{% block body %}
+<main class="login"><h1>ยืนยันตัวตนสองขั้นตอน</h1>
+{% if error is defined %}<div class="error" role="alert">{{ error }}</div>{% endif %}
+{% if enabled %}
+<p class="success">MFA เปิดใช้งานแล้ว</p><p>ต้องใช้รหัสจาก Authenticator เมื่อเข้าสู่ระบบใหม่ ไม่สามารถปิดหรือกู้คืน MFA ด้วยตนเองในรุ่นนี้</p>
+{% elseif secret is defined and secret %}
+<p>เพิ่มบัญชีแบบ Time-based ใน Google Authenticator หรือ Microsoft Authenticator ด้วยคีย์ด้านล่าง (AMZSURE, SHA1, 6 หลัก, 30 วินาที)</p>
+<p><code id="mfa-secret">{{ secret }}</code></p>
+<p>ห้ามส่งต่อหรือบันทึกภาพหน้าจอ คีย์นี้มีไว้สำหรับตั้งค่าบนอุปกรณ์ของคุณเท่านั้น การตั้งค่าหมดอายุใน 5 นาที</p>
+<form method="post" action="{{ path('mfa_setup') }}">
+<input type="hidden" name="_token" value="{{ csrf_token('mfa_setup') }}"><input type="hidden" name="action" value="confirm">
+<label for="code">OTP 6 หลัก</label><input id="code" name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required>
+<button>เปิดใช้งาน MFA</button>
+</form>
+{% else %}
+<p>เพิ่มการยืนยันตัวตนด้วยแอป Authenticator ระบบจะให้เข้าสู่ระบบใหม่หลังตั้งค่าสำเร็จ</p>
+<p class="error">สำหรับบัญชีสาธิตเท่านั้น: หากอุปกรณ์สูญหาย จะไม่สามารถกู้คืนบัญชีผ่านเว็บได้ในรุ่นนี้</p>
+<form method="post" action="{{ path('mfa_setup') }}">
+<input type="hidden" name="_token" value="{{ csrf_token('mfa_setup') }}"><input type="hidden" name="action" value="start">
+<label for="current_password">รหัสผ่านปัจจุบัน</label><input id="current_password" name="current_password" type="password" autocomplete="current-password" required>
+<label><input type="checkbox" name="acknowledge" value="1" required> รับทราบว่ายังไม่มีการกู้คืนบัญชีด้วยตนเอง</label>
+<button>เริ่มตั้งค่า MFA</button></form>
+{% endif %}
+<a href="{{ path('account_security') }}">กลับ Account</a></main>
+{% endblock %}

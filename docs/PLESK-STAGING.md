@@ -11,7 +11,7 @@ This targets a restricted **demo staging** site, not live AMZSURE transactions. 
 - Linux shell utilities for encrypted backups: mysql, mysqldump, gpg, openssl, tar, coreutils. Backup passphrase and database client option file mode 0600, stored outside web and separately.
 
 ## Deploy
-1. Download amzsure-staging-phase8 artifact from passing CI; verify with **sha256sum -c amzsure-v0.8.0-rc.1.tar.gz.sha256**. Extract in new release directory, not existing live document root. If Python 3.12+ is available, use the checked unpacker from the matching source commit: `python3 deploy/unpack-release.py archive.tar.gz archive.tar.gz.sha256 /private/new-release`. Require the matching passed package-UAT job and its evidence before installing. Do not copy developer database or var.
+1. Download amzsure-staging-phase8 artifact from passing CI; verify with **sha256sum -c amzsure-v0.8.0-rc.2.tar.gz.sha256**. Extract in new release directory, not existing live document root. If Python 3.12+ is available, use the checked unpacker from the matching source commit: `python3 deploy/unpack-release.py archive.tar.gz archive.tar.gz.sha256 /private/new-release`. Require the matching passed package-UAT job and its evidence before installing. Do not copy developer database or var.
 2. Configure .env.production.example values (replace placeholders; generate APP_SECRET using openssl rand -hex 32). Set exact staging host and URL-encoded password in DATABASE_URL. Keep APP_MODE=demo and APP_DEPLOYMENT=staging. Use a 0600 .env.local outside public/ if PHP-FPM does not propagate the shell environment; verify web and CLI are both in prod mode, not only CLI preflight.
 3. Enable staging access restriction, stop existing queue/writers. For upgrades take verified backup. Run **php bin/console app:release:preflight --target=staging --config-only**; confirm correct target.
 4. Run **MIGRATION_BACKUP_CONFIRMED=YES bash deploy/prepare-staging.sh** (export app environment to shell; for the verified bundled vendor package use `MIGRATION_BACKUP_CONFIRMED=YES bash deploy/prepare-staging.sh --bundled-vendor` instead). Do not set maintenance during this script's preflight; block access externally during update.
@@ -33,3 +33,6 @@ Verify row counts, hashes, schema, login and representative flows in isolated re
 
 ## Phase 7 optional sandbox worker
 Leave APP_SANDBOX_WEBHOOK_SECRET blank if the signed local callback is not required. For synthetic callback testing generate a separate strong random key outside the repository, and set in both CLI and web environment. The optional scheduled task `php bin/console app:insurance:sandbox:dispatch --limit=50` processes due local simulator records only (no network calls). Stop it during backup/maintenance. Use [Phase 7](PHASE-7.md) for operator UAT.
+
+## Phase 8.2 MFA operator constraints
+Keep APP_SECRET stable across upgrades and back it up securely. Confirm host clock synchronization. Use only disposable synthetic accounts for MFA until recovery is implemented; avoid enrolling the only staging administrator. See [Phase 8.2](PHASE-8.2.md).

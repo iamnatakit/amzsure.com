@@ -26,7 +26,7 @@ final class SecurityAuditSubscriber implements EventSubscriberInterface
     }
     public function success(LoginSuccessEvent $event): void
     {
-        $user=$event->getUser(); $this->record($user instanceof Account?$user:null,'auth.login_success');
+        $user=$event->getUser(); $this->record($user instanceof Account?$user:null,$user instanceof Account&&$user->mfaEnabled()?'auth.password_verified':'auth.login_success');
     }
     public function failure(LoginFailureEvent $event): void { $this->record(null,'auth.login_failure'); }
     public function logout(LogoutEvent $event): void

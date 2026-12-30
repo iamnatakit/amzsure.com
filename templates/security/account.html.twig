@@ -10,5 +10,5 @@
 <label for="new_password">รหัสผ่านใหม่ (อย่างน้อย 12 ตัวอักษร ไม่เกิน 72 ไบต์)</label><input id="new_password" name="new_password" type="password" autocomplete="new-password" minlength="12" maxlength="72" required>
 <label for="confirm_password">ยืนยันรหัสผ่านใหม่</label><input id="confirm_password" name="confirm_password" type="password" autocomplete="new-password" minlength="12" maxlength="72" required>
 <button>เปลี่ยนรหัสผ่าน</button></form>
-<a href="{{ path('portal') }}">กลับ Portal</a></main>
+<p><a href="{{ path('mfa_setup') }}">ตั้งค่าการยืนยันตัวตนสองขั้นตอน (MFA)</a></p><a href="{{ path('portal') }}">กลับ Portal</a></main>
 {% endblock %}

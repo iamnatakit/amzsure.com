@@ -27,6 +27,13 @@ class Account implements UserInterface, PasswordAuthenticatedUserInterface, Equa
     #[ORM\Column(name: 'updated_at', type: 'datetime_immutable', nullable: true)]
     private ?\DateTimeImmutable $updatedAt = null;
 
+    #[ORM\Column(name: 'mfa_secret', length: 255, nullable: true)]
+    private ?string $mfaSecret = null;
+    #[ORM\Column(name: 'mfa_last_step', nullable: true)]
+    private ?int $mfaLastStep = null;
+    public function mfaEnabled(): bool {return $this->mfaSecret!==null;}
+    public function getMfaSecret(): ?string {return $this->mfaSecret;}
+
     public function __construct(string $email, string $name, array $roles)
     {
         $this->email = strtolower(trim($email)); $this->name = $name;
@@ -60,6 +67,7 @@ class Account implements UserInterface, PasswordAuthenticatedUserInterface, Equa
             && $this->email === $user->email
             && $this->password === $user->password
             && $this->roles === $user->roles
-            && $this->active === $user->active;
+            && $this->active === $user->active
+            && $this->mfaSecret === $user->mfaSecret;
     }
 }

@@ -63,3 +63,6 @@ Real insurer integrations, signed approvals, licensing, PDPA controls, payment s
 
 ## Phase 8 — account security increment 1
 - Self-service password rotation, rate limit, audit, session invalidation and consistent new-password bounds. See [Phase 8](PHASE-8.md). MFA, account recovery, privileged separation of duties, production monitoring and independent review remain outstanding.
+
+## Phase 8.2 — TOTP MFA
+- Opt-in enrollment and login challenge, encrypted per-account TOTP key, replay counter, session gate and audit. Mandatory enrollment and supervised recovery remain pending. See [Phase 8.2](PHASE-8.2.md).

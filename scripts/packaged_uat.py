@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """HTTP UAT of extracted demo release on isolated loopback staging only."""
-import argparse, hashlib, hmac, http.client, json, os, pathlib, re, secrets, time
+import argparse, base64, struct, hashlib, hmac, http.client, json, os, pathlib, re, secrets, time
 from html.parser import HTMLParser
 from http.cookies import SimpleCookie
 from urllib.parse import urlencode
@@ -201,6 +201,48 @@ try:
     get(old,"/portal","password_change_old_password_denied",302)
     credentials["viewer"]=new_password
     login("viewer","password_change_new_password")
+    # MFA opt-in on the isolated admin after all existing business cases.
+    page,_=get(admin,"/portal/security/mfa","mfa_setup_form")
+    fields=Forms(page).at("/portal/security/mfa")
+    fields.update(current_password=credentials["admin"],acknowledge="1")
+    post(admin,"/portal/security/mfa",fields,"mfa_setup_start",303)
+    page,h=get(admin,"/portal/security/mfa","mfa_setup_key")
+    check("mfa_setup_no_store","no-store" in h.get("cache-control",""))
+    key=base64.b32decode(re.search(r'id="mfa-secret">([A-Z2-7]{32})<',page).group(1))
+    def otp(step):
+        mac=hmac.new(key,struct.pack(">Q",step),hashlib.sha1).digest()
+        offset=mac[-1]&15
+        return "%06d"%((struct.unpack(">I",mac[offset:offset+4])[0]&0x7fffffff)%1000000)
+    step=int(time.time())//30
+    fields=Forms(page).at("/portal/security/mfa")
+    fields["code"]=otp(step)
+    _,h=post(admin,"/portal/security/mfa",fields,"mfa_setup_confirm",303)
+    check("mfa_setup_logout",h.get("location")=="/login")
+    def password_login(label):
+        browser=Browser(a.port)
+        page,_=get(browser,"/login",label+"_form")
+        fields=Forms(page).at("")
+        fields.update(_username="uat-admin@example.test",_password=credentials["admin"])
+        post(browser,"/login",fields,label+"_password")
+        return browser
+    admin=password_login("mfa_login")
+    _,h=get(admin,"/admin","mfa_admin_gate",303)
+    check("mfa_gate_redirect",h.get("location")=="/portal/mfa/challenge")
+    post(admin,"/admin/accounts",{},"mfa_admin_write_gate",303)
+    post(admin,"/portal/mfa/challenge",{},"mfa_csrf_denied",403)
+    page,_=get(admin,"/portal/mfa/challenge","mfa_challenge_form")
+    fields=Forms(page).at("/portal/mfa/challenge")
+    fields["code"]=otp(step)
+    post(admin,"/portal/mfa/challenge",fields,"mfa_enrollment_code_replay_denied",422)
+    fields["code"]=otp(step+1)
+    post(admin,"/portal/mfa/challenge",fields,"mfa_challenge_success",303)
+    get(admin,"/admin","mfa_admin_access")
+    replay=password_login("mfa_second_login")
+    page,_=get(replay,"/portal/mfa/challenge","mfa_second_challenge")
+    fields=Forms(page).at("/portal/mfa/challenge")
+    fields["code"]=otp(step+1)
+    post(replay,"/portal/mfa/challenge",fields,"mfa_cross_session_replay_denied",422)
+    get(replay,"/portal","mfa_second_session_still_blocked",303)
 except Exception as exc:
     # Report exception type only: no raw payload, cookies, credentials or trace.
     print(f'{active}: exception_type={type(exc).__name__}',flush=True)
