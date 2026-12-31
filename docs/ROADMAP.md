@@ -69,3 +69,6 @@ Real insurer integrations, signed approvals, licensing, PDPA controls, payment s
 
 ## Phase 8.3 — account recovery
 - Hashed single-use recovery codes, one-time issuance, restricted session to replace authenticator; revokes previous secrets and codes on completion. Enforced MFA, independent review, lost-all-factors recovery and external notifications remain pending. See [Phase 8.3](PHASE-8.3.md).
+
+## Phase 8.4 — document security
+- New uploads use authenticated encryption and scan provenance. Local clamd adapter; blocked default; synthetic demo mode only. Legacy downloads denied until controlled migration. Actual ClamAV installation/signatures, operator UAT, key custody and privacy lifecycle remain pending.

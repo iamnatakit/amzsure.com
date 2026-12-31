@@ -132,6 +132,26 @@ try:
     check("demo_quote_persisted","DEMO_SUBMITTED" in portal and "DEMO_PENDING" in portal)
     for path in ["/portal/crm","/portal/orders","/portal/service","/portal/agents","/portal/finance","/portal/learning","/portal/marketing","/portal/privacy","/portal/ai"]:
         get(agent,path,"agent:"+path)
+    orders,_=get(agent,"/portal/orders","document_orders")
+    order_path=re.search(r'href="(/portal/orders/\d+)"',orders).group(1)
+    page,_=get(agent,order_path,"document_order_form")
+    upload_path=order_path+"/documents"
+    token=Forms(page).at(upload_path)["_token"]
+    def upload_document(filename,content,label):
+        boundary="amzsure-"+secrets.token_hex(12)
+        raw=("--"+boundary+"\r\nContent-Disposition: form-data; name=\"_token\"\r\n\r\n"+token+"\r\n--"+boundary+"\r\nContent-Disposition: form-data; name=\"document\"; filename=\""+filename+"\"\r\nContent-Type: application/pdf\r\n\r\n").encode()+content+("\r\n--"+boundary+"--\r\n").encode()
+        status,_,_=agent.request(upload_path,raw=raw,extra_headers={"Content-Type":"multipart/form-data; boundary="+boundary})
+        check(label,status==302)
+    upload_document("synthetic.pdf",b"%PDF-1.4\n% Synthetic UAT document\n%%EOF\n","document_upload")
+    page,_=get(agent,order_path,"document_reload")
+    check("document_encryption_and_demo_status","gcm1" in page and "DEMO_CHECKED" in page)
+    doc_path=re.search(r'href="(/portal/documents/\d+/download)"',page).group(1)
+    content,h=get(agent,doc_path,"document_download")
+    check("document_download_integrity","Synthetic UAT document" in content and "attachment" in h.get("content-disposition","") and "no-store" in h.get("cache-control",""))
+    get(other,doc_path,"document_other_owner_denied",404)
+    upload_document("rejected.pdf",b"%PDF-1.4\nEICAR-STANDARD-ANTIVIRUS-TEST-FILE\n%%EOF\n","document_marker_rejected")
+    page,_=get(agent,order_path,"document_rejected_reload")
+    check("document_rejected_not_listed","rejected.pdf" not in page and "synthetic.pdf" in page)
     sandbox,_=get(agent,"/portal/provider-sandbox","sandbox_workspace")
     check("sandbox_three_providers",all(x in sandbox for x in ["Horizon Demo","Lumina Demo","Atlas Demo"]))
     active="sandbox_catalog_link"

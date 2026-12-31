@@ -11,7 +11,7 @@ jobs:
     runs-on: ubuntu-latest
     env:
       APP_ENV: test
-      APP_SECRET: ci-test-only
+      APP_SECRET: ci-test-only-not-a-production-secret-1234
     steps:
       - uses: actions/checkout@v4
       - uses: shivammathur/setup-php@v2
@@ -23,6 +23,7 @@ jobs:
       - run: composer validate
       - run: composer install --no-interaction --prefer-dist
       - run: composer audit --locked
+      - run: python3 scripts/test_clamd_protocol.py
       - run: find src migrations tests public -name '*.php' -print0 | xargs -0 -n1 php -l
       - run: php bin/console lint:yaml config
       - run: php bin/console lint:twig templates
@@ -46,7 +47,7 @@ jobs:
         options: --health-cmd="mysqladmin ping -h localhost" --health-interval=10s --health-timeout=5s --health-retries=10
     env:
       APP_ENV: test
-      APP_SECRET: ci-test-only
+      APP_SECRET: ci-test-only-not-a-production-secret-1234
       DATABASE_URL: mysql://root:root-test-only@127.0.0.1:3306/amzsure_test?serverVersion=8.0&charset=utf8mb4
     steps:
       - uses: actions/checkout@v4
@@ -81,6 +82,7 @@ jobs:
       APP_ENV: prod
       APP_DEBUG: '0'
       APP_MODE: demo
+      APP_DOCUMENT_SCAN_MODE: demo
       APP_DEPLOYMENT: staging
       APP_ALLOWED_HOSTS: localhost,127.0.0.1
       APP_TRUSTED_PROXIES: 127.0.0.1
@@ -121,7 +123,7 @@ jobs:
           # PHP web SAPI may not populate environment variables like the CLI.
           # Explicit private dotenv file is not tracked, packaged, or uploaded.
           umask 077
-          printf 'APP_ENV=prod\nAPP_DEBUG=0\nAPP_MODE=demo\nAPP_DEPLOYMENT=staging\nAPP_ALLOWED_HOSTS=%s\nAPP_TRUSTED_PROXIES=%s\nAPP_MAINTENANCE=0\nAPP_SECRET=%s\nDATABASE_URL="%s"\n' "$APP_ALLOWED_HOSTS" "$APP_TRUSTED_PROXIES" "$APP_SECRET" "$DATABASE_URL" > .env.local
+          printf 'APP_ENV=prod\nAPP_DEBUG=0\nAPP_MODE=demo\nAPP_DOCUMENT_SCAN_MODE=demo\nAPP_DEPLOYMENT=staging\nAPP_ALLOWED_HOSTS=%s\nAPP_TRUSTED_PROXIES=%s\nAPP_MAINTENANCE=0\nAPP_SECRET=%s\nDATABASE_URL="%s"\n' "$APP_ALLOWED_HOSTS" "$APP_TRUSTED_PROXIES" "$APP_SECRET" "$DATABASE_URL" > .env.local
           export PHP_CLI_SERVER_WORKERS=4
           setsid php -d variables_order=EGPCS -d upload_max_filesize=6M -d post_max_size=8M -S 127.0.0.1:8080 -t public > "$RUNNER_TEMP/amzsure-http.log" 2>&1 &
           server=$!
@@ -171,8 +173,8 @@ jobs:
           git archive HEAD | tar -x -C "$RUNNER_TEMP/amzsure-release"
           cp -a vendor "$RUNNER_TEMP/amzsure-release/vendor"
           rm -rf "$RUNNER_TEMP/amzsure-release/.github" "$RUNNER_TEMP/amzsure-release/tests" "$RUNNER_TEMP/amzsure-release/.env.test" "$RUNNER_TEMP/amzsure-release/phpunit.xml.dist"
-          tar -czf dist/amzsure-v0.8.0-rc.3.tar.gz -C "$RUNNER_TEMP/amzsure-release" .
-          (cd dist; sha256sum amzsure-v0.8.0-rc.3.tar.gz > amzsure-v0.8.0-rc.3.tar.gz.sha256)
+          tar -czf dist/amzsure-v0.8.0-rc.4.tar.gz -C "$RUNNER_TEMP/amzsure-release" .
+          (cd dist; sha256sum amzsure-v0.8.0-rc.4.tar.gz > amzsure-v0.8.0-rc.4.tar.gz.sha256)
       - uses: actions/upload-artifact@v4
         with:
           name: amzsure-staging-phase8
@@ -198,6 +200,7 @@ jobs:
       APP_ENV: prod
       APP_DEBUG: '0'
       APP_MODE: demo
+      APP_DOCUMENT_SCAN_MODE: demo
       APP_DEPLOYMENT: staging
       APP_ALLOWED_HOSTS: localhost,127.0.0.1
       APP_TRUSTED_PROXIES: 127.0.0.1
@@ -217,7 +220,7 @@ jobs:
       - name: Verify and unpack exact release artifact
         run: |
           mkdir -p "$RUNNER_TEMP/phase8-evidence"
-          package="$RUNNER_TEMP/phase8-artifact/dist/amzsure-v0.8.0-rc.3.tar.gz"
+          package="$RUNNER_TEMP/phase8-artifact/dist/amzsure-v0.8.0-rc.4.tar.gz"
           python3 deploy/unpack-release.py "$package" "$package.sha256" "$RUNNER_TEMP/amzsure-uat"
           cp "$package.sha256" "$RUNNER_TEMP/phase8-evidence/"
           echo "PASS: checksum and safe extraction" > "$RUNNER_TEMP/phase8-evidence/package-verification.txt"
@@ -251,7 +254,7 @@ jobs:
           sandbox_secret=$(openssl rand -hex 32)
           echo "::add-mask::$sandbox_secret"
           export APP_SANDBOX_WEBHOOK_SECRET="$sandbox_secret"
-          printf 'APP_ENV=prod\nAPP_DEBUG=0\nAPP_MODE=demo\nAPP_DEPLOYMENT=staging\nAPP_ALLOWED_HOSTS=%s\nAPP_TRUSTED_PROXIES=%s\nAPP_MAINTENANCE=0\nAPP_SECRET=%s\nDATABASE_URL="%s"\n' "$APP_ALLOWED_HOSTS" "$APP_TRUSTED_PROXIES" "$APP_SECRET" "$DATABASE_URL" > .env.local
+          printf 'APP_ENV=prod\nAPP_DEBUG=0\nAPP_MODE=demo\nAPP_DOCUMENT_SCAN_MODE=demo\nAPP_DEPLOYMENT=staging\nAPP_ALLOWED_HOSTS=%s\nAPP_TRUSTED_PROXIES=%s\nAPP_MAINTENANCE=0\nAPP_SECRET=%s\nDATABASE_URL="%s"\n' "$APP_ALLOWED_HOSTS" "$APP_TRUSTED_PROXIES" "$APP_SECRET" "$DATABASE_URL" > .env.local
           printf 'APP_SANDBOX_WEBHOOK_SECRET=%s\n' "$APP_SANDBOX_WEBHOOK_SECRET" >> .env.local
           setsid php -d variables_order=EGPCS -d upload_max_filesize=6M -d post_max_size=8M -S 127.0.0.1:8080 -t public > "$RUNNER_TEMP/phase8-http.log" 2>&1 &
           server=$!

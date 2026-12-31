@@ -1,6 +1,6 @@
 # AMZSURE.COM — Insurance & AI Sales Platform
 
-**Status:** v0.8.0-rc.3 / Phase 8.3 MFA recovery. Live operation is blocked.
+**Status:** v0.8.0-rc.4 / Phase 8.4 document security. Live operation is blocked.
 
 ## Stack
 
@@ -130,3 +130,7 @@ See [Phase 8.2](docs/PHASE-8.2.md). Local authenticator enrollment and login cha
 ## Phase 8.3 — recovery codes
 
 See [Phase 8.3](docs/PHASE-8.3.md). Password + single-use recovery code permits restricted authenticator replacement, not business access. No recovery without a remaining factor; live blocked.
+
+## Phase 8.4 — private document security
+
+See [Phase 8.4](docs/PHASE-8.4.md). Encrypted storage, fail-closed scanner configuration and local ClamAV Unix socket adapter; synthetic CI mode is not real antivirus.
