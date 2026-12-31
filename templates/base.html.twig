@@ -1,4 +1,31 @@
 <!doctype html>
 <html lang="th">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{% block title %}AMZSURE Insure Partner{% endblock %}</title><link rel="stylesheet" href="/style.css"></head>
-<body><header class="nav"><a class="brand" href="{{ path('home') }}">AMZ<span>SURE</span><small>INSURE PARTNER</small></a><nav><a href="{{ path('marketplace') }}">Marketplace</a><a href="{{ path('corporate_insurance') }}">Corporate Insurance</a>{% if app.user %}<a href="{{ path('portal') }}">Portal</a><a href="{{ path('account_security') }}">Account</a><a href="{{ path('crm') }}">CRM</a><a href="{{ path('orders') }}">Orders</a><a href="{{ path('provider_sandbox') }}">Sandbox API</a><a href="{{ path('policy_service') }}">Policy</a><a href="{{ path('agent_network') }}">Agents</a><a href="{{ path('finance') }}">Finance</a><a href="{{ path('learning') }}">Academy</a><a href="{{ path('marketing') }}">Marketing</a><a href="{{ path('privacy') }}">Privacy</a><a href="{{ path('ai_workspace') }}">AI</a>{% if is_granted('ROLE_ADMIN') %}<a href="{{ path('admin_dashboard') }}">Admin</a><a href="{{ path('admin_catalog') }}">Catalog</a><a href="{{ path('operations') }}">Operations</a>{% endif %}<form method="post" action="{{ path('app_logout') }}"><input type="hidden" name="_csrf_token" value="{{ csrf_token('logout') }}"><button class="secondary">ออกจากระบบ</button></form>{% else %}<a class="button" href="{{ path('app_login') }}">Agent Login</a>{% endif %}</nav></header><div class="notice">DEVELOPMENT • ข้อมูลและเบี้ยทั้งหมดเป็นข้อมูลสาธิต ไม่สามารถซื้อประกันจริงได้</div>{% block body %}{% endblock %}<footer>AMZSURE.COM • Staging RC v0.8.0-rc.5</footer></body></html>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{% block title %}AMZSURE Insure Partner{% endblock %}</title><link rel="stylesheet" href="/style.css"><script src="/navigation.js" defer></script></head>
+<body class="{{ app.user ? 'workspace' : 'public-site' }}">
+{% set current = app.request.attributes.get('_route') %}
+<a href="#main-content" class="skip-link">ข้ามไปยังเนื้อหา</a>
+<header class="site-header"><a class="brand" href="{{ path('home') }}">AMZ<span>SURE</span><small>INSURE PARTNER</small></a>
+{% if app.user %}
+<div class="header-caption">Insurance Workspace</div>
+{% else %}<div class="header-caption">วางแผนความคุ้มครองอย่างเป็นระบบ</div>{% endif %}
+<button type="button" class="menu-toggle secondary" id="menu-toggle" aria-expanded="false" aria-controls="site-menu" hidden>เมนู <span aria-hidden="true">☰</span></button>
+{% if not app.user %}<nav class="public-nav" id="site-menu" aria-label="เมนูเว็บไซต์"><a href="{{ path('home') }}"{% if current == 'home' %} aria-current="page"{% endif %}>หน้าแรก</a><a href="{{ path('marketplace') }}"{% if current == 'marketplace' %} aria-current="page"{% endif %}>Marketplace</a><a href="{{ path('corporate_insurance') }}"{% if current == 'corporate_insurance' %} aria-current="page"{% endif %}>Corporate Insurance</a><a class="button" href="{{ path('app_login') }}">Agent Login</a></nav>{% endif %}
+</header>
+<div class="app-shell">
+{% if app.user %}
+<aside class="sidebar" id="site-menu"><nav aria-label="เมนูพื้นที่ทำงาน">
+{% set links = [
+['ภาพรวม', [['portal','Agent Workspace'],['account_security','ความปลอดภัยบัญชี']]],
+['งานขาย', [['marketplace','Marketplace'],['corporate_insurance','Corporate Insurance'],['crm','CRM & Leads'],['orders','Sales Orders'],['provider_sandbox','Sandbox API'],['policy_service','Policy Service']]],
+['ทีมและการเรียนรู้', [['agent_network','Agent Network'],['finance','Finance'],['learning','Academy'],['marketing','Marketing'],['privacy','Privacy'],['ai_workspace','AI Workspace']]]
+] %}
+{% if is_granted('ROLE_ADMIN') %}{% set links = links|merge([['ผู้ดูแลระบบ',[['admin_dashboard','Admin Console'],['admin_catalog','Catalog'],['operations','Operations'],['security_monitor','Security Monitoring']]]]) %}{% endif %}
+{% for group in links %}<section class="nav-group"><h2>{{ group[0] }}</h2>{% for link in group[1] %}<a href="{{ path(link[0]) }}"{% if current == link[0] %} aria-current="page"{% endif %}>{{ link[1] }}</a>{% endfor %}</section>{% endfor %}
+</nav><form method="post" action="{{ path('app_logout') }}"><input type="hidden" name="_csrf_token" value="{{ csrf_token('logout') }}"><button class="secondary">ออกจากระบบ</button></form></aside>
+{% endif %}
+<div class="app-main" id="main-content" tabindex="-1">
+<div class="notice">DEVELOPMENT • ข้อมูลและเบี้ยทั้งหมดเป็นข้อมูลสาธิต ไม่สามารถซื้อประกันจริงได้</div>
+{% block body %}{% endblock %}
+<footer class="site-footer"><a class="brand footer-brand" href="{{ path('home') }}">AMZ<span>SURE</span><small>INSURE PARTNER</small></a><span>AMZSURE.COM • Staging RC v0.8.0-rc.5</span><a href="{{ path('marketplace') }}">Catalog สาธิต</a></footer>
+</div></div>
+</body></html>

@@ -2,14 +2,14 @@
 {% block title %}Corporate Insurance • AMZSURE{% endblock %}
 {% block body %}
 <main class="content">
-<div class="heading"><div><h1>Corporate Insurance Management</h1><p>แยกความต้องการประกันชีวิตและประกันวินาศภัยสำหรับองค์กร</p></div><span class="tag">DEMO ONLY</span></div>
+<section class="corporate-hero"><div><p class="eyebrow dark">CORPORATE INSURANCE</p><h1>Corporate Insurance Management</h1><p>วางแผนความเสี่ยงขององค์กร แยกความต้องการประกันชีวิตและประกันวินาศภัยอย่างเป็นระบบ</p><a class="button" href="#corporate-categories">สำรวจหมวดประกัน</a> <span class="tag">DEMO ONLY</span></div><img src="/images/corporate-advisory.webp" alt="เจ้าของกิจการและที่ปรึกษาหารือเรื่องการวางแผนความเสี่ยง" width="960" height="540" fetchpriority="high"></section>
 <div class="notice inner">ตัวอย่างหมวดความเสี่ยงเพื่อการวางแผนเท่านั้น ไม่ใช่ข้อเสนอขายหรือการยืนยันสิทธิ์จำหน่าย การรับประกันและราคาจริงขึ้นกับบริษัทประกันที่ได้รับอนุญาต</div>
-<div class="insurance-groups">{% for key,item in groups %}
+<h2 id="corporate-categories">กลุ่มความคุ้มครององค์กร</h2><div class="insurance-groups corporate-categories">{% for key,item in groups %}
 <section class="panel insurance-group"><h2>{{ item.label }}</h2><p>{{ item.description }}</p>
 <ul>{% for category in item.categories %}<li><a href="{{ path('marketplace',{group:key,category:category}) }}">{{ categories[category] }}</a></li>{% endfor %}</ul>
 <a class="button" href="{{ path('marketplace',{group:key}) }}">ดู Catalog สาธิต</a>
 </section>{% endfor %}</div>
-<p class="muted">แผนที่ยังไม่มีใน Catalog ต้องรอข้อมูลผลิตภัณฑ์ที่ตรวจสอบแล้ว ผู้ดูแลระบบสามารถเพิ่มแผนสมมติเพื่อทดสอบ Workflow ได้เท่านั้น</p>
+<section class="feature-band"><div><h2>เริ่มต้นด้วยการประเมินความต้องการ</h2><p>ทบทวนความเสี่ยง บุคลากร ทรัพย์สิน และขอบเขตความคุ้มครอง ก่อนหารือกับผู้ได้รับอนุญาต</p></div><a class="button secondary" href="{{ path('marketplace') }}">สำรวจ Catalog สาธิต</a></section><p class="muted">แผนที่ยังไม่มีใน Catalog ต้องรอข้อมูลผลิตภัณฑ์ที่ตรวจสอบแล้ว ผู้ดูแลระบบสามารถเพิ่มแผนสมมติเพื่อทดสอบ Workflow ได้เท่านั้น</p>
 <div class="quick-links"><a class="button secondary" href="{{ path('marketplace') }}">กลับ Marketplace</a>{% if is_granted('ROLE_AGENT') %}<a class="button secondary" href="{{ path('crm') }}">CRM สาธิต</a>{% endif %}{% if is_granted('ROLE_ADMIN') %}<a class="button secondary" href="{{ path('admin_catalog') }}">จัดการ Catalog</a>{% endif %}</div>
 </main>
 {% endblock %}
