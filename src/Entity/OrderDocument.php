@@ -29,8 +29,12 @@ class OrderDocument
     public string $sha256;
     #[ORM\Column(name: 'created_at', type: 'datetime_immutable')]
     public \DateTimeImmutable $createdAt;
-    public function __construct(SalesOrder $order,Account $actor,string $originalName,string $storageKey,string $mime,int $size,string $hash) {
+    #[ORM\Column(name: 'encryption_version', length: 16, options: ['default'=>'legacy'])]
+    public string $encryptionVersion='legacy';
+    #[ORM\Column(name: 'scan_status', length: 24, options: ['default'=>'LEGACY'])]
+    public string $scanStatus='LEGACY';
+    public function __construct(SalesOrder $order,Account $actor,string $originalName,string $storageKey,string $mime,int $size,string $hash,string $version='legacy',string $scan='LEGACY') {
         $this->order=$order; $this->owner=$order->owner; $this->uploadedBy=$actor; $this->originalName=$originalName;
-        $this->storageKey=$storageKey; $this->mime=$mime; $this->sizeBytes=$size; $this->sha256=$hash; $this->createdAt=new \DateTimeImmutable();
+        $this->storageKey=$storageKey; $this->mime=$mime; $this->sizeBytes=$size; $this->sha256=$hash; $this->encryptionVersion=$version; $this->scanStatus=$scan; $this->createdAt=new \DateTimeImmutable();
     }
 }

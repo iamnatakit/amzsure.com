@@ -1,0 +1,8 @@
+{% extends 'base.html.twig' %}
+{% block title %}รหัสกู้คืน • AMZSURE{% endblock %}
+{% block body %}<main class="login"><h1>รหัสกู้คืน MFA</h1>
+<p class="success">บันทึกรหัสทั้ง 10 รหัสไว้ในที่ปลอดภัยแบบออฟไลน์ ระบบจะแสดงเพียงครั้งเดียว ไม่สามารถเปิดดูชุดเดิมได้อีก</p>
+<ul id="recovery-codes">{% for code in codes %}<li><code>{{ code }}</code></li>{% endfor %}</ul>
+<p>แต่ละรหัสใช้ได้ครั้งเดียว อย่าส่งต่อ กรุณาเข้าสู่ระบบใหม่ด้วย Authenticator (รอ OTP รอบถัดไป)</p>
+<a class="button" href="{{ path('app_login') }}">เข้าสู่ระบบใหม่</a>
+</main>{% endblock %}

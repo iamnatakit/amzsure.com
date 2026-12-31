@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """HTTP UAT of extracted demo release on isolated loopback staging only."""
-import argparse, hashlib, hmac, http.client, json, os, pathlib, re, time
+import argparse, base64, struct, hashlib, hmac, http.client, json, os, pathlib, re, secrets, time
 from html.parser import HTMLParser
 from http.cookies import SimpleCookie
 from urllib.parse import urlencode
@@ -76,16 +76,17 @@ def post(browser,path,fields,label,expected=302):
     if status!=expected: print(f"{label}: expected HTTP {expected}, actual {status}",flush=True)
     check(label,status==expected)
     return body,headers
-def login(role):
+def login(role,label=None):
     global active
+    label=label or role
     b=Browser(a.port)
-    body,_=get(b,"/login",role+"_login_form")
-    active=role+"_login_token"
+    body,_=get(b,"/login",label+"_login_form")
+    active=label+"_login_token"
     fields=Forms(body).at("")
     fields.update(_username="uat-"+role+"@example.test",_password=credentials[role])
-    post(b,"/login",fields,role+"_login")
-    portal,_=get(b,"/portal",role+"_portal")
-    check(role+"_identity","UAT "+role.capitalize() in portal)
+    post(b,"/login",fields,label+"_login")
+    portal,_=get(b,"/portal",label+"_portal")
+    check(label+"_identity","UAT "+role.capitalize() in portal)
     return b,portal
 try:
     b=Browser(a.port)
@@ -105,6 +106,9 @@ try:
     agent,portal=login("agent")
     check("owner_isolation_agent","UAT Agent Customer" in portal and "UAT Other Private Customer" not in portal)
     get(agent,"/admin/operations","agent_admin_forbidden",403)
+    get(agent,"/admin/security-monitor","security_monitor_agent_denied",403)
+    page,h=get(admin,"/admin/security-monitor","security_monitor_admin")
+    check("security_monitor_no_store","no-store" in h.get("cache-control","") and "DEMO_ONLY" in page)
     other,other_portal=login("other")
     check("owner_isolation_other","UAT Other Private Customer" in other_portal and "UAT Agent Customer" not in other_portal)
     viewer,_=login("viewer")
@@ -131,6 +135,26 @@ try:
     check("demo_quote_persisted","DEMO_SUBMITTED" in portal and "DEMO_PENDING" in portal)
     for path in ["/portal/crm","/portal/orders","/portal/service","/portal/agents","/portal/finance","/portal/learning","/portal/marketing","/portal/privacy","/portal/ai"]:
         get(agent,path,"agent:"+path)
+    orders,_=get(agent,"/portal/orders","document_orders")
+    order_path=re.search(r'href="(/portal/orders/\d+)"',orders).group(1)
+    page,_=get(agent,order_path,"document_order_form")
+    upload_path=order_path+"/documents"
+    token=Forms(page).at(upload_path)["_token"]
+    def upload_document(filename,content,label):
+        boundary="amzsure-"+secrets.token_hex(12)
+        raw=("--"+boundary+"\r\nContent-Disposition: form-data; name=\"_token\"\r\n\r\n"+token+"\r\n--"+boundary+"\r\nContent-Disposition: form-data; name=\"document\"; filename=\""+filename+"\"\r\nContent-Type: application/pdf\r\n\r\n").encode()+content+("\r\n--"+boundary+"--\r\n").encode()
+        status,_,_=agent.request(upload_path,raw=raw,extra_headers={"Content-Type":"multipart/form-data; boundary="+boundary})
+        check(label,status==302)
+    upload_document("synthetic.pdf",b"%PDF-1.4\n% Synthetic UAT document\n%%EOF\n","document_upload")
+    page,_=get(agent,order_path,"document_reload")
+    check("document_encryption_and_demo_status","gcm1" in page and "DEMO_CHECKED" in page)
+    doc_path=re.search(r'href="(/portal/documents/\d+/download)"',page).group(1)
+    content,h=get(agent,doc_path,"document_download")
+    check("document_download_integrity","Synthetic UAT document" in content and "attachment" in h.get("content-disposition","") and "no-store" in h.get("cache-control",""))
+    get(other,doc_path,"document_other_owner_denied",404)
+    upload_document("rejected.pdf",b"%PDF-1.4\nEICAR-STANDARD-ANTIVIRUS-TEST-FILE\n%%EOF\n","document_marker_rejected")
+    page,_=get(agent,order_path,"document_rejected_reload")
+    check("document_rejected_not_listed","rejected.pdf" not in page and "synthetic.pdf" in page)
     sandbox,_=get(agent,"/portal/provider-sandbox","sandbox_workspace")
     check("sandbox_three_providers",all(x in sandbox for x in ["Horizon Demo","Lumina Demo","Atlas Demo"]))
     active="sandbox_catalog_link"
@@ -179,6 +203,128 @@ try:
     post(admin,form["action"],form["fields"],"sandbox_reconcile")
     page,_=get(agent,"/portal/provider-sandbox","sandbox_final_reload")
     check("sandbox_accepted_match","ACCEPTED" in page and "MATCH" in page)
+    # Rotate the isolated viewer password last, after all existing business checks.
+    second_viewer,_=login("viewer","password_change_second_viewer")
+    page,h=get(viewer,"/portal/security","password_change_form")
+    check("password_change_no_store","no-store" in h.get("cache-control",""))
+    post(viewer,"/portal/security",{},"password_change_csrf_denied",403)
+    fields=Forms(page).at("/portal/security")
+    new_password=secrets.token_hex(24)
+    fields.update(current_password="wrong-password",new_password=new_password,confirm_password=new_password)
+    post(viewer,"/portal/security",fields,"password_change_wrong_current",422)
+    fields.update(current_password=credentials["viewer"])
+    post(viewer,"/portal/security",fields,"password_change_success")
+    get(viewer,"/portal","password_change_current_session_revoked",302)
+    get(second_viewer,"/portal","password_change_other_session_revoked",302)
+    old=Browser(a.port)
+    page,_=get(old,"/login","password_change_old_login_form")
+    old_fields=Forms(page).at("")
+    old_fields.update(_username="uat-viewer@example.test",_password=credentials["viewer"])
+    post(old,"/login",old_fields,"password_change_old_login_rejected")
+    get(old,"/portal","password_change_old_password_denied",302)
+    credentials["viewer"]=new_password
+    login("viewer","password_change_new_password")
+    # MFA opt-in on the isolated admin after all existing business cases.
+    page,_=get(admin,"/portal/security/mfa","mfa_setup_form")
+    fields=Forms(page).at("/portal/security/mfa")
+    fields.update(current_password=credentials["admin"],acknowledge="1")
+    post(admin,"/portal/security/mfa",fields,"mfa_setup_start",303)
+    page,h=get(admin,"/portal/security/mfa","mfa_setup_key")
+    check("mfa_setup_no_store","no-store" in h.get("cache-control",""))
+    key=base64.b32decode(re.search(r'id="mfa-secret">([A-Z2-7]{32})<',page).group(1))
+    def otp(step):
+        mac=hmac.new(key,struct.pack(">Q",step),hashlib.sha1).digest()
+        offset=mac[-1]&15
+        return "%06d"%((struct.unpack(">I",mac[offset:offset+4])[0]&0x7fffffff)%1000000)
+    step=int(time.time())//30
+    fields=Forms(page).at("/portal/security/mfa")
+    fields["code"]=otp(step)
+    page,h=post(admin,"/portal/security/mfa",fields,"mfa_setup_confirm",200)
+    check("mfa_setup_codes_no_store","no-store" in h.get("cache-control",""))
+    recovery_codes=re.findall(r'<li><code>([A-F0-9]{8}(?:-[A-F0-9]{8}){3})</code></li>',page)
+    check("mfa_setup_recovery_codes",len(recovery_codes)==10 and len(set(recovery_codes))==10)
+    get(admin,"/portal","mfa_setup_logout",302)
+    def password_login(label,role="admin"):
+        browser=Browser(a.port)
+        page,_=get(browser,"/login",label+"_form")
+        fields=Forms(page).at("")
+        fields.update(_username="uat-"+role+"@example.test",_password=credentials[role])
+        post(browser,"/login",fields,label+"_password")
+        return browser
+    admin=password_login("mfa_login")
+    _,h=get(admin,"/admin","mfa_admin_gate",303)
+    check("mfa_gate_redirect",h.get("location")=="/portal/mfa/challenge")
+    post(admin,"/admin/accounts",{},"mfa_admin_write_gate",303)
+    post(admin,"/portal/mfa/challenge",{},"mfa_csrf_denied",403)
+    page,_=get(admin,"/portal/mfa/challenge","mfa_challenge_form")
+    fields=Forms(page).at("/portal/mfa/challenge")
+    fields["code"]=otp(step)
+    post(admin,"/portal/mfa/challenge",fields,"mfa_enrollment_code_replay_denied",422)
+    fields["code"]=otp(step+1)
+    post(admin,"/portal/mfa/challenge",fields,"mfa_challenge_success",303)
+    get(admin,"/admin","mfa_admin_access")
+    replay=password_login("mfa_second_login")
+    page,_=get(replay,"/portal/mfa/challenge","mfa_second_challenge")
+    fields=Forms(page).at("/portal/mfa/challenge")
+    fields["code"]=otp(step+1)
+    post(replay,"/portal/mfa/challenge",fields,"mfa_cross_session_replay_denied",422)
+    get(replay,"/portal","mfa_second_session_still_blocked",303)
+    # Independent account keeps the original admin MFA regression and recovery within rate budgets.
+    page,_=get(other,"/portal/security/mfa","recovery_other_enroll")
+    fields=Forms(page).at("/portal/security/mfa")
+    fields.update(current_password=credentials["other"],acknowledge="1")
+    post(other,"/portal/security/mfa",fields,"recovery_other_enroll_start",303)
+    page,_=get(other,"/portal/security/mfa","recovery_other_key")
+    key=base64.b32decode(re.search(r'id="mfa-secret">([A-Z2-7]{32})<',page).group(1))
+    other_step=int(time.time())//30
+    fields=Forms(page).at("/portal/security/mfa")
+    fields["code"]=otp(other_step)
+    page,_=post(other,"/portal/security/mfa",fields,"recovery_other_enroll_confirm",200)
+    recovery_codes=re.findall(r'<li><code>([A-F0-9]{8}(?:-[A-F0-9]{8}){3})</code></li>',page)
+    check("recovery_other_codes",len(recovery_codes)==10)
+    old_other=password_login("recovery_old_login","other")
+    page,_=get(old_other,"/portal/mfa/challenge","recovery_old_challenge")
+    fields=Forms(page).at("/portal/mfa/challenge")
+    fields["code"]=otp(other_step+1)
+    post(old_other,"/portal/mfa/challenge",fields,"recovery_old_totp",303)
+    get(old_other,"/portal","recovery_old_portal")
+    recover=password_login("recovery_login","other")
+    page,_=get(recover,"/portal/mfa/challenge","recovery_challenge")
+    fields=next(f["fields"] for f in Forms(page).forms if f["fields"].get("method")=="recovery")
+    fields["recovery_code"]=recovery_codes[0]
+    _,h=post(recover,"/portal/mfa/challenge",fields,"recovery_code_accept",303)
+    check("recovery_redirect",h.get("location")=="/portal/security/mfa/recover")
+    _,h=get(recover,"/portal","recovery_portal_blocked",303)
+    check("recovery_portal_redirect",h.get("location")=="/portal/security/mfa/recover")
+    post(recover,"/portal/security",{},"recovery_write_blocked",303)
+    get(recover,"/portal/security/mfa/codes","recovery_regeneration_blocked",303)
+    replay2=password_login("recovery_replay_login","other")
+    page,_=get(replay2,"/portal/mfa/challenge","recovery_replay_form")
+    fields=next(f["fields"] for f in Forms(page).forms if f["fields"].get("method")=="recovery")
+    fields["recovery_code"]=recovery_codes[0]
+    post(replay2,"/portal/mfa/challenge",fields,"recovery_cross_session_replay",422)
+    page,_=get(recover,"/portal/security/mfa/recover","recovery_setup")
+    fields=Forms(page).at("/portal/security/mfa/recover")
+    fields.update(current_password=credentials["other"],acknowledge="1")
+    post(recover,"/portal/security/mfa/recover",fields,"recovery_setup_start",303)
+    page,_=get(recover,"/portal/security/mfa/recover","recovery_setup_key")
+    key=base64.b32decode(re.search(r'id="mfa-secret">([A-Z2-7]{32})<',page).group(1))
+    new_step=int(time.time())//30
+    fields=Forms(page).at("/portal/security/mfa/recover")
+    fields["code"]=otp(new_step)
+    page,_=post(recover,"/portal/security/mfa/recover",fields,"recovery_confirm",200)
+    replacement=re.findall(r'<li><code>([A-F0-9]{8}(?:-[A-F0-9]{8}){3})</code></li>',page)
+    check("recovery_new_codes",len(replacement)==10 and not set(replacement)&set(recovery_codes))
+    get(old_other,"/portal","recovery_old_session_revoked",302)
+    get(recover,"/portal","recovery_current_session_revoked",302)
+    new_other=password_login("recovery_new_login","other")
+    page,_=get(new_other,"/portal/mfa/challenge","recovery_new_challenge")
+    fields=Forms(page).at("/portal/mfa/challenge")
+    fields["code"]=otp(new_step+1)
+    post(new_other,"/portal/mfa/challenge",fields,"recovery_new_totp",303)
+    get(new_other,"/portal","recovery_new_portal_access")
+    page,_=get(admin,"/admin/security-monitor","security_monitor_final")
+    check("security_monitor_recovery_alert","RECOVERY_ACTIVITY" in page and "document.scan_test_rejected" in page)
 except Exception as exc:
     # Report exception type only: no raw payload, cookies, credentials or trace.
     print(f'{active}: exception_type={type(exc).__name__}',flush=True)

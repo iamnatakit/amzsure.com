@@ -1,0 +1,13 @@
+# Phase 8.5 — local security monitoring (v0.8.0-rc.5)
+
+Demo/staging only. PHP/Symfony + MySQL/SQLite; no Python runtime or monitoring server required for the site itself. Live guard unchanged.
+
+## Dashboard and CLI
+- Admin-only GET /admin/security-monitor, linked from Operations, protected by existing role and enrolled MFA gate. Cache-Control no-store. Read-only aggregate data, no raw event metadata, email, filenames, IPs, credentials, secrets or request body.
+- Read-only command php bin/console app:security:monitor returns JSON status and exits 0 OK, 1 ALERT, 2 UNAVAILABLE. Run locally as the restricted app account via Plesk Scheduled Tasks every 5 minutes (operator chooses exact frequency). Protect outputs outside webroot; set rotation, retention and operator escalation. No actual external notifications configured.
+- Counts audit allowlisted event types across rolling 15 minute and 24 hour windows. Thresholds are illustrative staging defaults, not proof of attack, tune with operational baseline. Warnings: >=5 failed logins / 15 min, >=5 MFA/recovery failures / 15 min, >=3 password/reissue failures / 15 min, any recovery activity / 24 h, scanner failure / 15 min, download policy/integrity block / 24 h, >=5 validation/test-signature rejections / 15 min. Critical: malware detection by configured scanner >=1 / 24 h. Demo signature rejections are not malware detections.
+- Scanner health: blocked, demo only, invalid config, or clamd local Unix socket PING/PONG reachable/unavailable. Reachability is not a malware engine test or evidence of signature freshness. Unknown read/DB/config state is UNAVAILABLE, never silently OK. Readiness checks remain available at /ready.
+- No schema changes; existing occurred_at audit index supports bounded time query. Audit database is not immutable or a SIEM. Existing HTTP operational logs (sanitized route/status/request ID) are separate; not ingested into dashboard. External log shipping, alert notification delivery, correlation by source, alert deduplication, retention approval, independent security review, incident response procedures and actual host operator UAT remain pending.
+
+## Operator action
+Review threshold events and audit details in authorized Admin console, confirm activity with account owner, determine whether to restrict account/rotate credentials or isolate scanner/host according to approved incident response. Do not automatically block customer accounts based solely on coarse counts. Do not expose dashboard or cron output publicly. Test synthetic alert, unavailable DB and scanner health on isolated host. No live deployment.

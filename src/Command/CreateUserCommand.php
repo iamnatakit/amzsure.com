@@ -3,6 +3,7 @@ declare(strict_types=1);
 namespace App\Command;
 use App\Entity\Account;
 use App\Service\AuditLogger;
+use App\Security\PasswordPolicy;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
@@ -24,8 +25,8 @@ final class CreateUserCommand extends Command
         $email = strtolower(trim((string)$input->getArgument('email'))); $name = trim((string)$input->getArgument('name')); $role = (string)$input->getArgument('role');
         if (!filter_var($email,FILTER_VALIDATE_EMAIL) || strlen($email)>180 || $name==='' || mb_strlen($name)>120 || !in_array($role,['ROLE_VIEWER','ROLE_AGENT','ROLE_MANAGER','ROLE_ADMIN'],true)) { $io->error('Invalid email, name or role.'); return Command::INVALID; }
         if ($this->em->getRepository(Account::class)->findOneBy(['email'=>$email])) { $io->error('User already exists.'); return Command::FAILURE; }
-        $password = $io->askHidden('Password (minimum 12 characters)');
-        if (!is_string($password) || strlen($password)<12) { $io->error('Password must be at least 12 characters.'); return Command::FAILURE; }
+        $password = $io->askHidden('Password (minimum 12 characters, maximum 72 UTF-8 bytes)');
+        if (!is_string($password) || !PasswordPolicy::accepts($password)) { $io->error('Password must be at least 12 characters and at most 72 UTF-8 bytes.'); return Command::FAILURE; }
         $user = new Account($email,$name,[$role]); $user->setPassword($this->hasher->hashPassword($user,$password));
         $this->em->wrapInTransaction(function(EntityManagerInterface $em) use($user,$role) {
             $em->persist($user); $em->flush();

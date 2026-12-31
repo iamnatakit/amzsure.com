@@ -79,7 +79,7 @@ final class Phase2WorkflowTest extends WebTestCase
         $client->submit($crawler->selectButton('อัปเดตสถานะงาน')->form(['status'=>'DEMO_ACCEPTED']));
         $crawler=$client->followRedirect();
         self::assertStringContainsString('DEMO_ACCEPTED',$client->getResponse()->getContent());
-        $file=tempnam(sys_get_temp_dir(),'amzsure-demo-');
+        $file=sys_get_temp_dir().'/amzsure-demo-'.bin2hex(random_bytes(12)).'.pdf';
         file_put_contents($file, "%PDF-1.4\n% Synthetic test document\n%%EOF\n");
         try {
             $form=$crawler->selectButton('อัปโหลดเอกสารทดสอบ')->form();
@@ -91,9 +91,15 @@ final class Phase2WorkflowTest extends WebTestCase
             $em=self::getContainer()->get(EntityManagerInterface::class);
             $document=$em->getRepository(OrderDocument::class)->findOneBy(['order'=>$id]);
             self::assertNotNull($document);$docId=$document->id;
+            self::assertSame('gcm1',$document->encryptionVersion);
+            self::assertSame('DEMO_CHECKED',$document->scanStatus);
+            $path=self::getContainer()->get(\App\Service\PrivateDocumentStorage::class)->path($document->storageKey);
+            self::assertStringNotContainsString('%PDF-',file_get_contents($path));
             $client->request('GET','/portal/documents/'.$docId.'/download');
             self::assertResponseIsSuccessful();
             self::assertResponseHeaderSame('content-type','application/pdf');
+            self::assertStringContainsString('Synthetic test document',$client->getResponse()->getContent());
+            self::assertStringContainsString('no-store',$client->getResponse()->headers->get('Cache-Control'));
         } finally { if(is_file($file)) unlink($file); }
         $crawler=$client->request('GET','/portal/service');
         self::assertResponseIsSuccessful();

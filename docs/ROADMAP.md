@@ -60,3 +60,18 @@ Real insurer integrations, signed approvals, licensing, PDPA controls, payment s
 ## Approved extension — M39 Corporate Insurance Management (increment 1)
 - Four catalog segments: personal life, personal non-life, corporate life, corporate non-life. Explicit Keyman and corporate property demo plans, corporate overview, admin catalog and CRM categories; legacy ambiguous health/business categories remain accessible but unclassified. See [M39](M39-CORPORATE-INSURANCE.md).
 - Corporate account profiles, risk surveys, employee census, specialist workflows, approved real product data, insurer authorization, underwriting and live issuance remain future. IDs M37/M38 and other proposed extensions are not included in this increment.
+
+## Phase 8 — account security increment 1
+- Self-service password rotation, rate limit, audit, session invalidation and consistent new-password bounds. See [Phase 8](PHASE-8.md). MFA, account recovery, privileged separation of duties, production monitoring and independent review remain outstanding.
+
+## Phase 8.2 — TOTP MFA
+- Opt-in enrollment and login challenge, encrypted per-account TOTP key, replay counter, session gate and audit. Mandatory enrollment and supervised recovery remain pending. See [Phase 8.2](PHASE-8.2.md).
+
+## Phase 8.3 — account recovery
+- Hashed single-use recovery codes, one-time issuance, restricted session to replace authenticator; revokes previous secrets and codes on completion. Enforced MFA, independent review, lost-all-factors recovery and external notifications remain pending. See [Phase 8.3](PHASE-8.3.md).
+
+## Phase 8.4 — document security
+- New uploads use authenticated encryption and scan provenance. Local clamd adapter; blocked default; synthetic demo mode only. Legacy downloads denied until controlled migration. Actual ClamAV installation/signatures, operator UAT, key custody and privacy lifecycle remain pending.
+
+## Phase 8.5 — local security monitoring
+- Admin-only security dashboard and read-only Scheduled Task command with 15-minute/24-hour audit aggregates, threshold warnings and ClamAV reachability status. External alert routing, immutable logging, real hosting verification, access review and incident response sign-off remain pending.

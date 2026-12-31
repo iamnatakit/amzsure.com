@@ -11,7 +11,7 @@ jobs:
     runs-on: ubuntu-latest
     env:
       APP_ENV: test
-      APP_SECRET: ci-test-only
+      APP_SECRET: ci-test-only-not-a-production-secret-1234
     steps:
       - uses: actions/checkout@v4
       - uses: shivammathur/setup-php@v2
@@ -23,6 +23,7 @@ jobs:
       - run: composer validate
       - run: composer install --no-interaction --prefer-dist
       - run: composer audit --locked
+      - run: python3 scripts/test_clamd_protocol.py
       - run: find src migrations tests public -name '*.php' -print0 | xargs -0 -n1 php -l
       - run: php bin/console lint:yaml config
       - run: php bin/console lint:twig templates
@@ -46,7 +47,7 @@ jobs:
         options: --health-cmd="mysqladmin ping -h localhost" --health-interval=10s --health-timeout=5s --health-retries=10
     env:
       APP_ENV: test
-      APP_SECRET: ci-test-only
+      APP_SECRET: ci-test-only-not-a-production-secret-1234
       DATABASE_URL: mysql://root:root-test-only@127.0.0.1:3306/amzsure_test?serverVersion=8.0&charset=utf8mb4
     steps:
       - uses: actions/checkout@v4
@@ -81,6 +82,7 @@ jobs:
       APP_ENV: prod
       APP_DEBUG: '0'
       APP_MODE: demo
+      APP_DOCUMENT_SCAN_MODE: demo
       APP_DEPLOYMENT: staging
       APP_ALLOWED_HOSTS: localhost,127.0.0.1
       APP_TRUSTED_PROXIES: 127.0.0.1
@@ -121,7 +123,7 @@ jobs:
           # PHP web SAPI may not populate environment variables like the CLI.
           # Explicit private dotenv file is not tracked, packaged, or uploaded.
           umask 077
-          printf 'APP_ENV=prod\nAPP_DEBUG=0\nAPP_MODE=demo\nAPP_DEPLOYMENT=staging\nAPP_ALLOWED_HOSTS=%s\nAPP_TRUSTED_PROXIES=%s\nAPP_MAINTENANCE=0\nAPP_SECRET=%s\nDATABASE_URL="%s"\n' "$APP_ALLOWED_HOSTS" "$APP_TRUSTED_PROXIES" "$APP_SECRET" "$DATABASE_URL" > .env.local
+          printf 'APP_ENV=prod\nAPP_DEBUG=0\nAPP_MODE=demo\nAPP_DOCUMENT_SCAN_MODE=demo\nAPP_DEPLOYMENT=staging\nAPP_ALLOWED_HOSTS=%s\nAPP_TRUSTED_PROXIES=%s\nAPP_MAINTENANCE=0\nAPP_SECRET=%s\nDATABASE_URL="%s"\n' "$APP_ALLOWED_HOSTS" "$APP_TRUSTED_PROXIES" "$APP_SECRET" "$DATABASE_URL" > .env.local
           export PHP_CLI_SERVER_WORKERS=4
           setsid php -d variables_order=EGPCS -d upload_max_filesize=6M -d post_max_size=8M -S 127.0.0.1:8080 -t public > "$RUNNER_TEMP/amzsure-http.log" 2>&1 &
           server=$!
@@ -171,11 +173,11 @@ jobs:
           git archive HEAD | tar -x -C "$RUNNER_TEMP/amzsure-release"
           cp -a vendor "$RUNNER_TEMP/amzsure-release/vendor"
           rm -rf "$RUNNER_TEMP/amzsure-release/.github" "$RUNNER_TEMP/amzsure-release/tests" "$RUNNER_TEMP/amzsure-release/.env.test" "$RUNNER_TEMP/amzsure-release/phpunit.xml.dist"
-          tar -czf dist/amzsure-v0.7.0-rc.1.tar.gz -C "$RUNNER_TEMP/amzsure-release" .
-          (cd dist; sha256sum amzsure-v0.7.0-rc.1.tar.gz > amzsure-v0.7.0-rc.1.tar.gz.sha256)
+          tar -czf dist/amzsure-v0.8.0-rc.5.tar.gz -C "$RUNNER_TEMP/amzsure-release" .
+          (cd dist; sha256sum amzsure-v0.8.0-rc.5.tar.gz > amzsure-v0.8.0-rc.5.tar.gz.sha256)
       - uses: actions/upload-artifact@v4
         with:
-          name: amzsure-staging-phase7
+          name: amzsure-staging-phase8
           path: |
             dist/
             evidence/
@@ -198,6 +200,7 @@ jobs:
       APP_ENV: prod
       APP_DEBUG: '0'
       APP_MODE: demo
+      APP_DOCUMENT_SCAN_MODE: demo
       APP_DEPLOYMENT: staging
       APP_ALLOWED_HOSTS: localhost,127.0.0.1
       APP_TRUSTED_PROXIES: 127.0.0.1
@@ -212,20 +215,20 @@ jobs:
           coverage: none
       - uses: actions/download-artifact@v4
         with:
-          name: amzsure-staging-phase7
-          path: ${{ runner.temp }}/phase7-artifact
+          name: amzsure-staging-phase8
+          path: ${{ runner.temp }}/phase8-artifact
       - name: Verify and unpack exact release artifact
         run: |
-          mkdir -p "$RUNNER_TEMP/phase7-evidence"
-          package="$RUNNER_TEMP/phase7-artifact/dist/amzsure-v0.7.0-rc.1.tar.gz"
+          mkdir -p "$RUNNER_TEMP/phase8-evidence"
+          package="$RUNNER_TEMP/phase8-artifact/dist/amzsure-v0.8.0-rc.5.tar.gz"
           python3 deploy/unpack-release.py "$package" "$package.sha256" "$RUNNER_TEMP/amzsure-uat"
-          cp "$package.sha256" "$RUNNER_TEMP/phase7-evidence/"
-          echo "PASS: checksum and safe extraction" > "$RUNNER_TEMP/phase7-evidence/package-verification.txt"
+          cp "$package.sha256" "$RUNNER_TEMP/phase8-evidence/"
+          echo "PASS: checksum and safe extraction" > "$RUNNER_TEMP/phase8-evidence/package-verification.txt"
           # Exercise negative checks without modifying the original archive.
           printf 'bad checksum\n' > "$RUNNER_TEMP/invalid.sha256"
           if python3 deploy/unpack-release.py "$package" "$RUNNER_TEMP/invalid.sha256" "$RUNNER_TEMP/invalid-release"; then exit 1; fi
           if python3 deploy/unpack-release.py "$package" "$package.sha256" "$RUNNER_TEMP/amzsure-uat"; then exit 1; fi
-          echo "PASS: invalid checksum and existing target rejected" >> "$RUNNER_TEMP/phase7-evidence/package-verification.txt"
+          echo "PASS: invalid checksum and existing target rejected" >> "$RUNNER_TEMP/phase8-evidence/package-verification.txt"
       - name: Fresh installation using bundled vendor
         run: |
           secret=$(openssl rand -hex 32)
@@ -235,9 +238,9 @@ jobs:
           cd "$RUNNER_TEMP/amzsure-uat"
           MIGRATION_BACKUP_CONFIRMED=YES bash deploy/prepare-staging.sh --bundled-vendor
           php bin/console app:seed-demo-catalog
-          php bin/console app:release:preflight --target=staging | tee "$RUNNER_TEMP/phase7-evidence/preflight.json"
-          if php bin/console app:release:preflight --target=live > "$RUNNER_TEMP/phase7-evidence/live-gate.json"; then exit 1; fi
-          echo "PASS: fresh install, schema validation and catalog initialization" > "$RUNNER_TEMP/phase7-evidence/install.txt"
+          php bin/console app:release:preflight --target=staging | tee "$RUNNER_TEMP/phase8-evidence/preflight.json"
+          if php bin/console app:release:preflight --target=live > "$RUNNER_TEMP/phase8-evidence/live-gate.json"; then exit 1; fi
+          echo "PASS: fresh install, schema validation and catalog initialization" > "$RUNNER_TEMP/phase8-evidence/install.txt"
       - name: Provision ephemeral users and exercise installed site
         run: |
           cd "$RUNNER_TEMP/amzsure-uat"
@@ -247,23 +250,27 @@ jobs:
           trap 'rm -f "$credentials" .env.local' EXIT
           php bin/console app:staging:provision-uat --credentials-file="$credentials" --confirm=STAGING_SYNTHETIC
           if php bin/console app:staging:provision-uat --credentials-file="$credentials" --confirm=STAGING_SYNTHETIC; then exit 1; fi
-          echo "PASS: synthetic UAT provision; duplicate provision blocked" >> "$RUNNER_TEMP/phase7-evidence/install.txt"
+          echo "PASS: synthetic UAT provision; duplicate provision blocked" >> "$RUNNER_TEMP/phase8-evidence/install.txt"
           sandbox_secret=$(openssl rand -hex 32)
           echo "::add-mask::$sandbox_secret"
           export APP_SANDBOX_WEBHOOK_SECRET="$sandbox_secret"
-          printf 'APP_ENV=prod\nAPP_DEBUG=0\nAPP_MODE=demo\nAPP_DEPLOYMENT=staging\nAPP_ALLOWED_HOSTS=%s\nAPP_TRUSTED_PROXIES=%s\nAPP_MAINTENANCE=0\nAPP_SECRET=%s\nDATABASE_URL="%s"\n' "$APP_ALLOWED_HOSTS" "$APP_TRUSTED_PROXIES" "$APP_SECRET" "$DATABASE_URL" > .env.local
+          printf 'APP_ENV=prod\nAPP_DEBUG=0\nAPP_MODE=demo\nAPP_DOCUMENT_SCAN_MODE=demo\nAPP_DEPLOYMENT=staging\nAPP_ALLOWED_HOSTS=%s\nAPP_TRUSTED_PROXIES=%s\nAPP_MAINTENANCE=0\nAPP_SECRET=%s\nDATABASE_URL="%s"\n' "$APP_ALLOWED_HOSTS" "$APP_TRUSTED_PROXIES" "$APP_SECRET" "$DATABASE_URL" > .env.local
           printf 'APP_SANDBOX_WEBHOOK_SECRET=%s\n' "$APP_SANDBOX_WEBHOOK_SECRET" >> .env.local
-          setsid php -d variables_order=EGPCS -d upload_max_filesize=6M -d post_max_size=8M -S 127.0.0.1:8080 -t public > "$RUNNER_TEMP/phase7-http.log" 2>&1 &
+          setsid php -d variables_order=EGPCS -d upload_max_filesize=6M -d post_max_size=8M -S 127.0.0.1:8080 -t public > "$RUNNER_TEMP/phase8-http.log" 2>&1 &
           server=$!
-          trap 'rc=$?; if [ "$rc" -ne 0 ]; then grep -E "Fatal error|Uncaught|critical|exception|http_request" "$RUNNER_TEMP/phase7-http.log" | tail -40 || true; if kill -0 "$server" 2>/dev/null; then echo "PHP server still running"; ps -o pid,ppid,stat,rss,comm -p "$server" || true; else wait "$server" || echo "PHP server exit=$?"; fi; if [ -r /sys/fs/cgroup/memory.events ]; then cat /sys/fs/cgroup/memory.events; fi; fi; kill -- -"$server" 2>/dev/null || true; rm -f "$credentials" .env.local' EXIT
+          trap 'rc=$?; if [ "$rc" -ne 0 ]; then grep -E "Fatal error|Uncaught|critical|exception|http_request" "$RUNNER_TEMP/phase8-http.log" | tail -40 || true; if kill -0 "$server" 2>/dev/null; then echo "PHP server still running"; ps -o pid,ppid,stat,rss,comm -p "$server" || true; else wait "$server" || echo "PHP server exit=$?"; fi; if [ -r /sys/fs/cgroup/memory.events ]; then cat /sys/fs/cgroup/memory.events; fi; fi; kill -- -"$server" 2>/dev/null || true; rm -f "$credentials" .env.local' EXIT
           for i in $(seq 1 30); do
             if curl -fsS -H 'X-Forwarded-Proto: https' http://127.0.0.1:8080/ready >/dev/null; then break; fi
             sleep 1
           done
-          python3 scripts/packaged_uat.py --credentials "$credentials" --output "$RUNNER_TEMP/phase7-evidence/uat.json"
+          python3 scripts/packaged_uat.py --credentials "$credentials" --output "$RUNNER_TEMP/phase8-evidence/uat.json"
+          monitor_exit=0
+          php bin/console app:security:monitor > "$RUNNER_TEMP/phase8-evidence/security-monitor.json" || monitor_exit=$?
+          test "$monitor_exit" = 1
+          python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); assert d["status"]=="ALERT" and any(a["code"]=="RECOVERY_ACTIVITY" for a in d["alerts"])' "$RUNNER_TEMP/phase8-evidence/security-monitor.json"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: amzsure-phase7-uat-evidence
-          path: ${{ runner.temp }}/phase7-evidence/
+          name: amzsure-phase8-uat-evidence
+          path: ${{ runner.temp }}/phase8-evidence/
           retention-days: 30

@@ -1,0 +1,13 @@
+{% extends 'base.html.twig' %}
+{% block title %}ยืนยัน MFA • AMZSURE{% endblock %}
+{% block body %}
+<main class="login"><h1>ยืนยันตัวตนสองขั้นตอน</h1><p>กรอกรหัส 6 หลักจาก Authenticator ของคุณเพื่อเข้าสู่ Portal</p>
+{% if error is defined %}<div class="error" role="alert">{{ error }}</div>{% endif %}
+<form method="post" action="{{ path('mfa_challenge') }}"><input type="hidden" name="_token" value="{{ csrf_token('mfa_challenge') }}">
+<label for="code">OTP 6 หลัก</label><input id="code" name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required autofocus>
+<button>ยืนยัน OTP</button></form><h2>ไม่มีอุปกรณ์ Authenticator?</h2>
+<form method="post" action="{{ path('mfa_challenge') }}"><input type="hidden" name="_token" value="{{ csrf_token('mfa_challenge') }}"><input type="hidden" name="method" value="recovery">
+<label for="recovery_code">รหัสกู้คืนแบบใช้ครั้งเดียว</label><input id="recovery_code" name="recovery_code" type="password" autocomplete="off" maxlength="35" required>
+<button>กู้คืน MFA</button></form><p>ใช้รหัสกู้คืนเพื่อตั้งค่า Authenticator ใหม่เท่านั้น ไม่สามารถเข้าถึงข้อมูลธุรกิจได้ก่อนตั้งค่าสำเร็จ</p>
+</main>
+{% endblock %}

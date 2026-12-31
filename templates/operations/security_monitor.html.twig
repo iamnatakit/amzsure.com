@@ -1,0 +1,12 @@
+{% extends 'base.html.twig' %}
+{% block title %}Security Monitoring • AMZSURE{% endblock %}
+{% block body %}
+<main class="content">
+<div class="heading"><div><h1>Security Monitoring</h1><p>{{ snapshot.release }} · {{ snapshot.generated_at }} · Demo / Staging</p></div><a class="button secondary" href="{{ path('operations') }}">Operations</a></div>
+<div class="notice inner">ภาพรวมจาก Audit Log ภายในระบบ ไม่ใช่ SIEM หรือระบบแจ้งเตือนภายนอก และไม่ใช่ผลรับรอง Production</div>
+<div class="offer-grid"><section class="panel"><p class="muted">สถานะ</p><strong class="price">{{ snapshot.status }}</strong></section><section class="panel"><p class="muted">Alerts</p><strong class="price">{{ snapshot.alerts|length }}</strong></section><section class="panel"><p class="muted">Document Scanner</p><strong>{{ snapshot.scanner }}</strong><p>CLAMD_REACHABLE หมายถึงตอบสนอง ไม่ยืนยันว่าฐานไวรัสเป็นปัจจุบัน</p></section></div>
+{% if snapshot.status == 'UNAVAILABLE' %}<p class="error">ไม่สามารถตรวจสอบได้ โปรดตรวจ Readiness และการตั้งค่าบน Hosting</p>{% endif %}
+<section class="panel"><h2>Security Alerts</h2><div class="table-wrap"><table><thead><tr><th>Alert</th><th>Severity</th><th>Window (min)</th><th>Count / Threshold</th></tr></thead><tbody>{% for a in snapshot.alerts %}<tr><td>{{ a.code }}</td><td><span class="tag">{{ a.severity }}</span></td><td>{{ a.window_minutes }}</td><td>{{ a.count }} / {{ a.threshold }}</td></tr>{% else %}<tr><td colspan="4">{{ snapshot.status == 'OK' ? 'ไม่พบเหตุการณ์ที่เกินเกณฑ์' : 'ไม่มีข้อมูลสรุปที่ยืนยันได้' }}</td></tr>{% endfor %}</tbody></table></div></section>
+<section class="panel"><h2>Audit Event Summary</h2><div class="table-wrap"><table><thead><tr><th>Event</th><th>15 นาที</th><th>24 ชั่วโมง</th></tr></thead><tbody>{% for action,c in snapshot.counts %}<tr><td>{{ action }}</td><td>{{ c.last_15m }}</td><td>{{ c.last_24h }}</td></tr>{% else %}<tr><td colspan="3">ไม่มีข้อมูล</td></tr>{% endfor %}</tbody></table></div></section>
+<section class="panel"><h2>Readiness</h2><div class="table-wrap"><table><tbody>{% for key,ok in snapshot.checks %}<tr><td>{{ key }}</td><td>{{ ok ? 'PASS' : 'BLOCKED' }}</td></tr>{% endfor %}</tbody></table></div></section></main>
+{% endblock %}

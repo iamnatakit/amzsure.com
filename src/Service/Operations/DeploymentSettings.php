@@ -5,7 +5,7 @@ use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
 final class DeploymentSettings
 {
-    public const VERSION='0.7.0-rc.1';
+    public const VERSION='0.8.0-rc.5';
     public function __construct(
         #[Autowire('%kernel.environment%')] public readonly string $environment,
         #[Autowire('%kernel.debug%')] public readonly bool $debug,

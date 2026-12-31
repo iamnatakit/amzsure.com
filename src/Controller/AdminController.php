@@ -3,6 +3,7 @@ declare(strict_types=1);
 namespace App\Controller;
 use App\Entity\{Account, AuditEvent};
 use App\Service\AuditLogger;
+use App\Security\PasswordPolicy;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -47,8 +48,8 @@ final class AdminController extends AbstractController
         $this->verify($request,'admin_create_account');
         $name=trim((string)$request->request->get('name')); $email=strtolower(trim((string)$request->request->get('email')));
         $role=(string)$request->request->get('role'); $password=(string)$request->request->get('password');
-        if ($name==='' || mb_strlen($name)>120 || strlen($email)>180 || !filter_var($email,FILTER_VALIDATE_EMAIL) || strlen($password)<12 || strlen($password)>128 || !in_array($role,Account::MANAGED_ROLES,true)) {
-            $this->addFlash('error','ข้อมูลไม่ถูกต้อง หรือรหัสผ่านต้องมี 12–128 ตัวอักษร'); return $this->redirectToRoute('admin_dashboard');
+        if ($name==='' || mb_strlen($name)>120 || strlen($email)>180 || !filter_var($email,FILTER_VALIDATE_EMAIL) || !PasswordPolicy::accepts($password) || !in_array($role,Account::MANAGED_ROLES,true)) {
+            $this->addFlash('error','ข้อมูลไม่ถูกต้อง หรือรหัสผ่านต้องมี อย่างน้อย 12 ตัวอักษร ไม่เกิน 72 ไบต์'); return $this->redirectToRoute('admin_dashboard');
         }
         if ($em->getRepository(Account::class)->findOneBy(['email'=>$email])) {
             $this->addFlash('error','อีเมลนี้ถูกลงทะเบียนแล้ว'); return $this->redirectToRoute('admin_dashboard');
