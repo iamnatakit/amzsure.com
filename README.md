@@ -1,6 +1,6 @@
 # AMZSURE.COM — Insurance & AI Sales Platform
 
-**Status:** v0.8.0-rc.4 / Phase 8.4 document security. Live operation is blocked.
+**Status:** v0.8.0-rc.5 / Phase 8.5 security monitoring. Live operation is blocked.
 
 ## Stack
 
@@ -134,3 +134,7 @@ See [Phase 8.3](docs/PHASE-8.3.md). Password + single-use recovery code permits 
 ## Phase 8.4 — private document security
 
 See [Phase 8.4](docs/PHASE-8.4.md). Encrypted storage, fail-closed scanner configuration and local ClamAV Unix socket adapter; synthetic CI mode is not real antivirus.
+
+## Phase 8.5 — security monitoring
+
+Admin `/admin/security-monitor`, read-only CLI `php bin/console app:security:monitor`. See [Phase 8.5](docs/PHASE-8.5.md). Local event aggregates and threshold warnings only, no external SIEM/notifications.

@@ -173,8 +173,8 @@ jobs:
           git archive HEAD | tar -x -C "$RUNNER_TEMP/amzsure-release"
           cp -a vendor "$RUNNER_TEMP/amzsure-release/vendor"
           rm -rf "$RUNNER_TEMP/amzsure-release/.github" "$RUNNER_TEMP/amzsure-release/tests" "$RUNNER_TEMP/amzsure-release/.env.test" "$RUNNER_TEMP/amzsure-release/phpunit.xml.dist"
-          tar -czf dist/amzsure-v0.8.0-rc.4.tar.gz -C "$RUNNER_TEMP/amzsure-release" .
-          (cd dist; sha256sum amzsure-v0.8.0-rc.4.tar.gz > amzsure-v0.8.0-rc.4.tar.gz.sha256)
+          tar -czf dist/amzsure-v0.8.0-rc.5.tar.gz -C "$RUNNER_TEMP/amzsure-release" .
+          (cd dist; sha256sum amzsure-v0.8.0-rc.5.tar.gz > amzsure-v0.8.0-rc.5.tar.gz.sha256)
       - uses: actions/upload-artifact@v4
         with:
           name: amzsure-staging-phase8
@@ -220,7 +220,7 @@ jobs:
       - name: Verify and unpack exact release artifact
         run: |
           mkdir -p "$RUNNER_TEMP/phase8-evidence"
-          package="$RUNNER_TEMP/phase8-artifact/dist/amzsure-v0.8.0-rc.4.tar.gz"
+          package="$RUNNER_TEMP/phase8-artifact/dist/amzsure-v0.8.0-rc.5.tar.gz"
           python3 deploy/unpack-release.py "$package" "$package.sha256" "$RUNNER_TEMP/amzsure-uat"
           cp "$package.sha256" "$RUNNER_TEMP/phase8-evidence/"
           echo "PASS: checksum and safe extraction" > "$RUNNER_TEMP/phase8-evidence/package-verification.txt"
@@ -264,6 +264,10 @@ jobs:
             sleep 1
           done
           python3 scripts/packaged_uat.py --credentials "$credentials" --output "$RUNNER_TEMP/phase8-evidence/uat.json"
+          monitor_exit=0
+          php bin/console app:security:monitor > "$RUNNER_TEMP/phase8-evidence/security-monitor.json" || monitor_exit=$?
+          test "$monitor_exit" = 1
+          python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); assert d["status"]=="ALERT" and any(a["code"]=="RECOVERY_ACTIVITY" for a in d["alerts"])' "$RUNNER_TEMP/phase8-evidence/security-monitor.json"
       - uses: actions/upload-artifact@v4
         if: always()
         with:

@@ -34,6 +34,9 @@ final class Phase84DocumentSecurityTest extends TestCase
             try{DocumentScanner::classify($reply);self::fail('Unsafe scan accepted.');}catch(DocumentScanException $e){self::assertContains($e->getMessage(),['MALWARE_DETECTED','SCANNER_UNAVAILABLE']);}
         }
         self::assertFalse((new DocumentScanner('clamd','tcp://external.invalid'))->configured());
+        self::assertSame('BLOCKED',(new DocumentScanner('blocked',''))->health());
+        self::assertSame('DEMO_ONLY',(new DocumentScanner('demo',''))->health());
+        self::assertSame('CLAMD_UNAVAILABLE',(new DocumentScanner('clamd','/nonexistent/amzsure.sock'))->health());
         foreach([new DocumentScanner('blocked',''),new DocumentScanner('clamd','/nonexistent/amzsure.sock'),new DocumentScanner('demo','')] as $scanner){
             try{$scanner->scan('EICAR-STANDARD-ANTIVIRUS-TEST-FILE');self::fail('Unsafe scan accepted.');}catch(DocumentScanException $e){self::assertContains($e->getMessage(),['SCANNER_UNAVAILABLE','REJECTED_TEST_SIGNATURE']);}
         }

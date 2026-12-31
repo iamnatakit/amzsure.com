@@ -15,6 +15,28 @@ final class DocumentScanner
     {
         return in_array($this->mode,['blocked','demo'],true)||($this->mode==='clamd'&&preg_match('#^/[a-zA-Z0-9_./-]{1,100}$#D',$this->socket)&&!str_contains($this->socket,'..'));
     }
+    // Reachability only: PONG does not attest signature currency or scan quality.
+    public function health(): string
+    {
+        if(!$this->configured())return 'INVALID_CONFIG';
+        if($this->mode==='blocked')return 'BLOCKED';
+        if($this->mode==='demo')return 'DEMO_ONLY';
+        $stream=@stream_socket_client('unix://'.$this->socket,$errno,$error,2,STREAM_CLIENT_CONNECT);
+        if(!is_resource($stream))return 'CLAMD_UNAVAILABLE';
+        try{
+            stream_set_timeout($stream,2);
+            $this->write($stream,"zPING\0",microtime(true)+2);
+            $reply='';
+            while(strlen($reply)<32){
+                $chunk=@fread($stream,32-strlen($reply));
+                if($chunk===false||$chunk==='')break;
+                $reply.=$chunk;
+                if(str_contains($reply,"\0"))break;
+            }
+            return $reply==="PONG\0"?'CLAMD_REACHABLE':'CLAMD_UNAVAILABLE';
+        }catch(DocumentScanException){return 'CLAMD_UNAVAILABLE';}
+        finally{fclose($stream);}
+    }
     public function permits(string $status): bool
     {
         return $this->configured()&&(($this->mode==='demo'&&$status===self::DEMO)||($this->mode==='clamd'&&$status===self::CLEAN));

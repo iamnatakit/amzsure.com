@@ -72,3 +72,6 @@ Real insurer integrations, signed approvals, licensing, PDPA controls, payment s
 
 ## Phase 8.4 — document security
 - New uploads use authenticated encryption and scan provenance. Local clamd adapter; blocked default; synthetic demo mode only. Legacy downloads denied until controlled migration. Actual ClamAV installation/signatures, operator UAT, key custody and privacy lifecycle remain pending.
+
+## Phase 8.5 — local security monitoring
+- Admin-only security dashboard and read-only Scheduled Task command with 15-minute/24-hour audit aggregates, threshold warnings and ClamAV reachability status. External alert routing, immutable logging, real hosting verification, access review and incident response sign-off remain pending.

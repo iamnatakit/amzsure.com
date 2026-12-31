@@ -24,7 +24,13 @@ final class DocumentController extends AbstractController
         if (!$file instanceof UploadedFile) {$this->addFlash('error','โปรดเลือกไฟล์ทดสอบ');return $this->redirectToRoute('order_detail',['id'=>$id]);}
         try{$stored=$storage->store($file);}catch(\DomainException $e){
             $actor=$scope->actor();
-            $audit->record($actor,$e instanceof DocumentScanException?'document.scan_rejected':'document.validation_rejected','sales_order',$id);
+            $event=match(true){
+                !$e instanceof DocumentScanException=>'document.validation_rejected',
+                $e->getMessage()==='MALWARE_DETECTED'=>'document.malware_detected',
+                $e->getMessage()==='SCANNER_UNAVAILABLE'||$e->getMessage()==='KEY_UNAVAILABLE'=>'document.scan_unavailable',
+                default=>'document.scan_test_rejected',
+            };
+            $audit->record($actor,$event,'sales_order',$id);
             $em->flush();
             if($e instanceof DocumentScanException){$this->addFlash('error','ไม่สามารถจัดเก็บไฟล์ได้ เนื่องจากนโยบายตรวจสอบไฟล์ไม่ผ่านหรือยังไม่พร้อม');return $this->redirectToRoute('order_detail',['id'=>$id]);}
 $this->addFlash('error','รองรับ PDF, PNG, JPEG ไม่เกิน 5 MB');return $this->redirectToRoute('order_detail',['id'=>$id]);}

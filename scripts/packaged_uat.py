@@ -106,6 +106,9 @@ try:
     agent,portal=login("agent")
     check("owner_isolation_agent","UAT Agent Customer" in portal and "UAT Other Private Customer" not in portal)
     get(agent,"/admin/operations","agent_admin_forbidden",403)
+    get(agent,"/admin/security-monitor","security_monitor_agent_denied",403)
+    page,h=get(admin,"/admin/security-monitor","security_monitor_admin")
+    check("security_monitor_no_store","no-store" in h.get("cache-control","") and "DEMO_ONLY" in page)
     other,other_portal=login("other")
     check("owner_isolation_other","UAT Other Private Customer" in other_portal and "UAT Agent Customer" not in other_portal)
     viewer,_=login("viewer")
@@ -320,6 +323,8 @@ try:
     fields["code"]=otp(new_step+1)
     post(new_other,"/portal/mfa/challenge",fields,"recovery_new_totp",303)
     get(new_other,"/portal","recovery_new_portal_access")
+    page,_=get(admin,"/admin/security-monitor","security_monitor_final")
+    check("security_monitor_recovery_alert","RECOVERY_ACTIVITY" in page and "document.scan_test_rejected" in page)
 except Exception as exc:
     # Report exception type only: no raw payload, cookies, credentials or trace.
     print(f'{active}: exception_type={type(exc).__name__}',flush=True)
