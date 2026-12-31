@@ -28,10 +28,17 @@ final class PortalController extends AbstractController
     public function index(EntityManagerInterface $em): Response
     {
         $filter = $this->isGranted('ROLE_ADMIN') ? [] : ['owner'=>$this->account()];
+        // Reuse the existing owner-filtered, bounded results. KPI charts are samples, not lifetime totals.
+        $customers=$em->getRepository(Customer::class)->findBy($filter,['id'=>'DESC'],100);
+        $quotes=$em->getRepository(Quotation::class)->findBy($filter,['id'=>'DESC'],100);
+        $policies=$em->getRepository(Policy::class)->findBy($filter,['id'=>'DESC'],100);
+        $pipeline=array_fill_keys(Customer::STAGES,0);
+        foreach($customers as $customer) if(isset($pipeline[$customer->stage])) ++$pipeline[$customer->stage];
+        $draft=count(array_filter($quotes,static fn(Quotation $q)=>$q->status==='DRAFT'));
+        $submitted=count(array_filter($quotes,static fn(Quotation $q)=>$q->status==='DEMO_SUBMITTED'));
         return $this->render('portal/index.html.twig', [
-            'customers'=>$em->getRepository(Customer::class)->findBy($filter, ['id'=>'DESC'], 100),
-            'quotes'=>$em->getRepository(Quotation::class)->findBy($filter, ['id'=>'DESC'], 100),
-            'policies'=>$em->getRepository(Policy::class)->findBy($filter, ['id'=>'DESC'], 100),
+            'customers'=>$customers,'quotes'=>$quotes,'policies'=>$policies,
+            'pipeline'=>$pipeline,'salesActivity'=>['ใบเสนอราคาร่าง'=>$draft,'ใบเสนอราคาส่งงาน'=>$submitted,'รายการกรมธรรม์จำลอง'=>count($policies)],
             'products'=>DemoPremiumCalculator::PRODUCTS,
             'plans'=>DemoPremiumCalculator::PLANS
         ]);
